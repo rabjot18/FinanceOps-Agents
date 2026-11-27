@@ -9,10 +9,11 @@ import { fmtDur, fmtPhone, fmtTime, relDay, tagOf, who } from "@/lib/callview";
 import type { Profile } from "@/lib/profile";
 import { AnimatePresence, motion } from "motion/react";
 import { Connections, type ConnInfo } from "./Connections";
-import { api, BookIcon, ChartIcon, CheckCalIcon, InboxIcon, Logo, PhoneIcon, SlidersIcon, TodayIcon, XIcon } from "./ui";
+import { api, BookIcon, ChartIcon, CheckCalIcon, InboxIcon, Logo, PhoneIcon, SlidersIcon, TodayIcon, XIcon, CasesIcon, DecideIcon, FlowIcon, OutcomeIcon } from "./ui";
 import { BackArrow, CommandBar, Keys, openFinder, SearchIcon, SyncStatus, TickBox, UndoBar, useFresh, useKeys, useTriage, useUnread } from "./Desk";
 
 const LINKS = [
+  { href: "/dashboard/live", label: "Live flow", short: "Live", icon: <FlowIcon /> },
   { href: "/dashboard", label: "Today", short: "Today", icon: <TodayIcon /> },
   { href: "/dashboard/calls", label: "Needs you", short: "Needs you", icon: <InboxIcon />, badge: true },
   { href: "/dashboard/history", label: "Call history", short: "History", icon: <BookIcon /> },
@@ -20,23 +21,64 @@ const LINKS = [
   { href: "/dashboard/analytics", label: "Analytics", short: "Analytics", icon: <ChartIcon /> },
   { href: "/dashboard/settings", label: "Receptionist", short: "Settings", icon: <SlidersIcon /> },
 ];
+// FinanceOps, the money agents, shown inside FinanceOps (see src/app/dashboard/money).
+const MONEY = [
+  { href: "/dashboard/money", label: "Flow", icon: <FlowIcon /> },
+  { href: "/dashboard/money/decisions", label: "Your decisions", icon: <DecideIcon /> },
+  { href: "/dashboard/money/outcomes", label: "Outcomes", icon: <OutcomeIcon /> },
+  { href: "/dashboard/money/cases", label: "Cases", icon: <CasesIcon /> },
+];
+
+// Theme: Dark (the default), Light, or System (follow the device). Saved in a cookie the server reads on every page.
+type ThemeName = "dark" | "light" | "system";
+function ThemeSwitch() {
+  const router = useRouter();
+  const [theme, setTheme] = useState<ThemeName>("dark");
+  useEffect(() => {
+    const t = document.documentElement.dataset.theme;
+    if (t === "light" || t === "system" || t === "dark") setTheme(t);
+  }, []);
+  function pick(t: ThemeName) {
+    setTheme(t);
+    document.cookie = `pulse_theme=${t}; path=/; max-age=31536000; samesite=lax`;
+    document.documentElement.dataset.theme = t;
+    router.refresh(); // the Money screens pick up the new theme
+  }
+  const opts: { t: ThemeName; label: string; icon: React.ReactNode }[] = [
+    { t: "dark", label: "Dark", icon: <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /> },
+    { t: "light", label: "Light", icon: <><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4" /></> },
+    { t: "system", label: "System", icon: <><rect x="3.5" y="4.5" width="17" height="12" rx="2" /><path d="M9 20h6M12 16.5V20" /></> },
+  ];
+  return (
+    <div role="radiogroup" aria-label="Theme" className="mb-2.5 grid grid-cols-3 gap-1 rounded-[10px] border border-[var(--rule)] bg-[var(--surface-2)] p-1">
+      {opts.map((o) => (
+        <button key={o.t} type="button" role="radio" aria-checked={theme === o.t} onClick={() => pick(o.t)}
+          className={`flex items-center justify-center gap-1.5 h-7 rounded-[7px] text-[12px] font-semibold transition-colors ${theme === o.t ? "bg-[var(--sheet)] text-[var(--ink)] shadow-[var(--shadow)]" : "text-[var(--muted)] hover:text-[var(--ink)]"}`}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{o.icon}</svg>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export function Nav({ business, agentName, live, needs = 0, urgent = 0, timezone }: { business: string; agentName: string; live: boolean; needs?: number; urgent?: number; timezone: string }) {
   const path = usePathname();
   const router = useRouter();
   const mac = useSyncExternalStore(noop, () => /Mac|iPhone|iPad/.test(navigator.platform), () => true);
   const badge = (b?: boolean) => (b && needs > 0 ? <span className={`badge ${urgent ? "hot" : ""}`} aria-label={`${needs} waiting${urgent ? `, ${urgent} urgent` : ""}`}>{needs}</span> : null);
-  const dot = <span className={`w-2 h-2 rounded-full shrink-0 ${live ? "bg-[#7fd1a4]" : "bg-[#e3b55b]"}`} aria-hidden="true" />;
+  const dot = <span className={`w-2 h-2 rounded-full shrink-0 ${live ? "bg-[var(--ok)]" : "bg-[var(--order)]"}`} aria-hidden="true" />;
   return (
     <>
-      <nav aria-label="Main" className="rail cloth-tex">
-        <div className="px-3 pb-5 shrink-0 max-[860px]:p-0"><Logo light size={20} /></div>
+      <nav aria-label="Main" className="rail">
+        <div className="px-2.5 pb-5 shrink-0 max-[860px]:p-0"><Logo size={20} /></div>
         <div className="flex items-center gap-1 min-[861px]:hidden">
-          <span className="flex items-center gap-2 text-[13px] font-semibold text-[var(--cloth-ink)] pr-1">{dot}{live ? `${agentName} is answering` : "Test mode"}</span>
+          <span className="flex items-center gap-2 text-[13px] font-semibold text-[var(--ink-2)] pr-1">{dot}{live ? `${agentName} is answering` : "Test mode"}</span>
           <button type="button" className="top-find" onClick={openFinder} aria-label="Find a call or page"><SearchIcon size={20} /></button>
         </div>
         <button type="button" className="find" onClick={openFinder}><SearchIcon />Find a call<kbd>{mac ? "⌘K" : "Ctrl K"}</kbd></button>
         <div className="rail-links flex flex-col gap-1">
+          <p className="rail-label">Front desk</p>
           {LINKS.map((l) => (
             <Link key={l.href} href={l.href} className="nav" aria-current={path === l.href ? "page" : undefined}>
               {l.icon}
@@ -44,11 +86,26 @@ export function Nav({ business, agentName, live, needs = 0, urgent = 0, timezone
               {badge(l.badge)}
             </Link>
           ))}
+          <p className="rail-label mt-4">Money</p>
+          {MONEY.map((l) => (
+            <Link key={l.href} href={l.href} className="nav" aria-current={path === l.href ? "page" : undefined}>
+              {l.icon}
+              {l.label}
+            </Link>
+          ))}
         </div>
-        <div className="rail-foot mt-auto px-3 pt-4 border-t border-[var(--cloth-2)] text-sm">
-          <p className="flex items-center gap-2 font-semibold">{dot}{live ? `${agentName} is answering` : `${agentName} is in test mode`}</p>
-          <p className="mt-0.5 text-[var(--cloth-muted)] truncate">{business}</p>
-          <button className="mt-3 text-[var(--cloth-muted)] hover:text-white underline underline-offset-2"
+        <div className="rail-foot mt-auto pt-4">
+          <ThemeSwitch />
+          <div className="flex items-center gap-3 rounded-[12px] border border-[var(--rule)] bg-[var(--surface-2)] p-2.5">
+            <span className="grid place-items-center w-9 h-9 shrink-0 rounded-[10px] bg-[var(--pen-bg)] text-[var(--pen)] text-[13px] font-bold" aria-hidden="true">
+              {(business || "P").split(/\s+/).filter((w) => /^[A-Za-z]/.test(w) && !/^the$/i.test(w)).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "P"}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[13.5px] font-semibold truncate">{business}</p>
+              <p className="flex items-center gap-1.5 text-[12.5px] text-[var(--muted)] truncate">{dot}{live ? `${agentName} is answering` : `${agentName} in test mode`}</p>
+            </div>
+          </div>
+          <button className="btn btn-soft w-full mt-2.5 !min-h-[34px] text-[13px]"
             onClick={async () => { await fetch("/api/auth/login", { method: "DELETE" }); router.replace("/"); }}>
             Sign out
           </button>
@@ -62,9 +119,62 @@ export function Nav({ business, agentName, live, needs = 0, urgent = 0, timezone
             {badge(l.badge)}
           </Link>
         ))}
+        <Link href="/dashboard/money" aria-current={path.startsWith("/dashboard/money") ? "page" : undefined}>
+          <FlowIcon />
+          Money
+        </Link>
       </nav>
       <CommandBar timezone={timezone} />
     </>
+  );
+}
+
+// The morning briefing on Today: the last day at the front desk and where the money stands, with what needs the owner.
+type BriefingView = {
+  headline: string;
+  desk: { calls: number; booked: number; afterHours: number; callbacks: number; urgent: number; moneyCalls: number; invoiced: number };
+  money: null | { currency: string; outstanding: number; overdue: number; openCases: number; awaitingYou: number; offline?: boolean };
+  needs: { who: string; why: string; href: string; tone: "urgent" | "money" | "call" }[];
+};
+export function BriefingCard({ br }: { br: BriefingView }) {
+  const cash = (c: number, cur: string) => `${(c / 100).toLocaleString("en-CA", { maximumFractionDigits: 0 })} ${cur}`;
+  const dot = { urgent: "bg-[var(--ribbon)]", money: "bg-[var(--order)]", call: "bg-[var(--pen)]" };
+  const facts = (items: (string | false)[]) => items.filter(Boolean).join(" · ");
+  return (
+    <section className="sheet p-5 mb-7 min-w-0" aria-label="Morning briefing">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-[12px] font-semibold tracking-[0.07em] uppercase text-[var(--faint)]">Morning briefing · last 24 hours</h2>
+      </div>
+      <p className="mt-2 text-[18px] font-semibold leading-snug tracking-[-0.01em] max-w-[70ch]">{br.headline}</p>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div className="rounded-[12px] border border-[var(--rule)] bg-[var(--surface-2)] px-4 py-3">
+          <p className="text-[12.5px] font-semibold text-[var(--muted)]">Front desk</p>
+          <p className="mt-1 text-[14.5px]">{facts([`${br.desk.calls} call${br.desk.calls === 1 ? "" : "s"}`, br.desk.booked > 0 && `${br.desk.booked} booked`, br.desk.afterHours > 0 && `${br.desk.afterHours} after hours`, `${br.desk.callbacks} waiting on you`])}</p>
+          {(br.desk.moneyCalls > 0 || br.desk.invoiced > 0) && <p className="mt-0.5 text-[13px] text-[var(--muted)]">{facts([br.desk.moneyCalls > 0 && `${br.desk.moneyCalls} sent to Money`, br.desk.invoiced > 0 && `${br.desk.invoiced} invoiced`])}</p>}
+        </div>
+        {br.money && (
+          <Link href="/dashboard/money" className="rounded-[12px] border border-[var(--rule)] bg-[var(--surface-2)] px-4 py-3 no-underline text-[var(--ink)] hover:border-[var(--rule-strong)]">
+            <p className="text-[12.5px] font-semibold text-[var(--muted)]">Money</p>
+            {br.money.offline
+              ? <p className="mt-1 text-[14.5px] text-[var(--order)]">Money is offline right now.</p>
+              : <p className="mt-1 text-[14.5px]">{facts([`${cash(br.money.outstanding, br.money.currency)} owed`, br.money.overdue > 0 && `${cash(br.money.overdue, br.money.currency)} overdue`, `${br.money.awaitingYou} decision${br.money.awaitingYou === 1 ? "" : "s"} for you`])}</p>}
+          </Link>
+        )}
+      </div>
+      {br.needs.length > 0 && (
+        <ul className="mt-4 ruled border-t border-[var(--rule)]">
+          {br.needs.map((n, i) => (
+            <li key={i}>
+              <Link href={n.href} className="flex items-start gap-3 py-2.5 no-underline text-[var(--ink)] group">
+                <span className={`mt-[7px] w-2 h-2 rounded-full shrink-0 ${dot[n.tone]}`} aria-hidden="true" />
+                <span className="min-w-0 flex-1"><b className="text-[14.5px]">{n.who}</b><span className="block text-[13.5px] text-[var(--muted)] truncate">{n.why}</span></span>
+                <span className="text-[13px] font-semibold text-[var(--pen)] opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity shrink-0">Open</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -118,7 +228,7 @@ export function CallList({ calls, showAppointment, timezone }: { calls: CallRow[
 
 export function PageHead({ title, sub, children }: { title: string; sub?: React.ReactNode; children?: React.ReactNode }) {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 pb-5 mb-6 border-b border-[var(--rule-strong)]">
+    <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 pb-1 mb-7">
       <div className="min-w-0">
         <h1 className="h1">{title}</h1>
         {sub && <p className="sub mt-1">{sub}</p>}
@@ -217,7 +327,7 @@ export function CallBrowser({ calls, mode, agentName, timezone }: { calls: CallR
     j: () => move(1), ArrowDown: () => move(1), k: () => move(-1), ArrowUp: () => move(-1),
     e: () => current && toggleDone(current),
     z: triage.undo,
-    c: () => { if (current?.from_number) window.location.href = `tel:${current.from_number}`; },
+    c: () => { if (fmtPhone(current?.from_number ?? null)) window.location.href = `tel:${current.from_number}`; },
     "/": () => search.current?.focus(),
     Escape: () => setSheet(false),
   });
@@ -348,8 +458,21 @@ export function CallDetail({ c, agentName, timezone, done, onDone, open, onBack,
         </div>
         <p className="mt-4 text-[15.5px] leading-relaxed">{c.summary || "The summary appears a minute or so after the call ends."}</p>
         {(c.service || c.appointment_time) && <p className="mt-2 text-[15px]"><b>Requested:</b> {[c.service, c.appointment_time].filter(Boolean).join(", ")}</p>}
+        {c.finance_status === "linked" && c.finance_case_id && (
+          <Link href={`/dashboard/money/cases/${encodeURIComponent(c.finance_case_id)}`}
+            className="mt-3 flex items-center gap-2.5 rounded-[10px] border border-[var(--rule)] bg-[var(--ok-bg)] px-3 py-2 text-[14px] no-underline text-[var(--ink)] hover:border-[var(--ok)]">
+            <span className="grid place-items-center w-7 h-7 rounded-[8px] bg-[var(--sheet)] text-[var(--ok)] shrink-0"><FlowIcon /></span>
+            <span className="min-w-0 flex-1"><b>Sent to Money</b> <span className="text-[var(--muted)]">· added to invoice {c.finance_invoice_id}, the finance agents will look at it</span></span>
+            <span className="text-[var(--ok)] font-semibold shrink-0">Open</span>
+          </Link>
+        )}
+        {(c.finance_status === "no_match" || c.finance_status === "ambiguous") && (
+          <p className="mt-3 text-[13.5px] text-[var(--order)] bg-[var(--order-bg)] rounded-[10px] px-3 py-2">
+            About money, but {c.finance_status === "ambiguous" ? "it matched more than one invoice" : "no matching invoice was found"}, so it wasn&apos;t sent to Money. Check it with the caller.
+          </p>
+        )}
         <div className="mt-4 flex flex-wrap gap-2">
-          {c.from_number && <a href={`tel:${c.from_number}`} className="btn"><PhoneIcon />Call back</a>}
+          {fmtPhone(c.from_number) && <a href={`tel:${c.from_number}`} className="btn"><PhoneIcon />Call back</a>}
           <button className="btn btn-soft" onClick={onDone} aria-pressed={done}>
             <span className="tickbox !w-[18px] !h-[18px] pointer-events-none" aria-hidden="true" aria-checked={done}>
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -428,6 +551,73 @@ function PhoneLine({ name, phone, live, free }: { name: string; phone: string | 
   );
 }
 
+// The 7am morning briefing email: on/off, and a send-now to see it straight away.
+function BriefingSettings({ on: initial }: { on: boolean }) {
+  const [on, setOn] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  async function toggle(next: boolean) {
+    setOn(next);
+    try { await api("/api/business", { method: "PATCH", json: { profile: { briefing: next } } }); }
+    catch { setOn(!next); setMsg({ ok: false, text: "Couldn't save that. Try again." }); }
+  }
+  async function sendNow() {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const r = await api<{ sentTo: string }>("/api/briefing", { method: "POST" });
+      setMsg({ ok: true, text: `Sent to ${r.sentTo}.` });
+    } catch (e) {
+      setMsg({ ok: false, text: e instanceof Error ? e.message : "Couldn't send it." });
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="sheet p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="h2">Morning briefing</h2>
+          <p className="small mt-0.5">Every day at 7am: yesterday&apos;s calls, what&apos;s owed, and what needs you.</p>
+        </div>
+        <button type="button" role="switch" aria-checked={on} aria-label="Email me the morning briefing" onClick={() => toggle(!on)}
+          className={`relative shrink-0 w-11 h-6 rounded-full transition-colors ${on ? "bg-[var(--cloth)]" : "bg-[var(--rule-strong)]"}`}>
+          <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${on ? "translate-x-5" : ""}`} />
+        </button>
+      </div>
+      <button type="button" className="btn btn-soft mt-4 w-full" disabled={busy} onClick={sendNow}>{busy ? "Sending…" : "Send it to me now"}</button>
+      {msg && <p className={`mt-2 text-[13.5px] ${msg.ok ? "text-[var(--ok)]" : "text-[var(--ribbon)]"}`} aria-live="polite">{msg.text}</p>}
+    </section>
+  );
+}
+
+// Confirmed bookings → invoices in Money, priced from the price list. On unless turned off.
+function AutoInvoiceSettings({ on: initial }: { on: boolean }) {
+  const [on, setOn] = useState(initial);
+  const [err, setErr] = useState("");
+  async function toggle(next: boolean) {
+    setOn(next);
+    setErr("");
+    try { await api("/api/business", { method: "PATCH", json: { profile: { autoInvoice: next } } }); }
+    catch { setOn(!next); setErr("Couldn't save that. Try again."); }
+  }
+  return (
+    <section className="sheet p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="h2">Invoice bookings when I confirm them</h2>
+          <p className="small mt-0.5">Ticking a booking as confirmed sends its invoice to Money at your listed price, with a pay link and follow-ups. Bookings without a price wait for the Invoice button.</p>
+        </div>
+        <button type="button" role="switch" aria-checked={on} aria-label="Invoice bookings when I confirm them" onClick={() => toggle(!on)}
+          className={`relative shrink-0 w-11 h-6 rounded-full transition-colors ${on ? "bg-[var(--cloth)]" : "bg-[var(--rule-strong)]"}`}>
+          <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${on ? "translate-x-5" : ""}`} />
+        </button>
+      </div>
+      {err && <p className="mt-2 text-[13.5px] text-[var(--ribbon)]" role="alert">{err}</p>}
+    </section>
+  );
+}
+
 export function SettingsView({ profile, phone, status, connections, accountEmail, freeNumber = false }: { profile: Profile; phone: string | null; status: string; connections: ConnInfo; accountEmail: string; freeNumber?: boolean }) {
   const router = useRouter();
   const [extra, setExtra] = useState(profile.extra);
@@ -480,6 +670,13 @@ export function SettingsView({ profile, phone, status, connections, accountEmail
         </div>
         <div className="flex flex-col gap-6 lg:sticky lg:top-6">
           <PhoneLine name={name} phone={phone} live={status === "live"} free={freeNumber} />
+          <BriefingSettings on={profile.briefing !== false} />
+          <AutoInvoiceSettings on={profile.autoInvoice !== false} />
+          {/* On phones the sidebar (and its theme switch) is hidden, so the switch lives here too. */}
+          <section className="sheet p-5 min-[861px]:hidden">
+            <h2 className="h2 mb-3">Appearance</h2>
+            <ThemeSwitch />
+          </section>
         </div>
       </div>
     </div>

@@ -23,7 +23,7 @@ const HANDLED: Record<string, string> = {
   owner: 'You',
   policy: 'Policy (auto)',
   agent: 'Agent',
-  none: '—',
+  none: 'Not started',
 };
 const PAGE_SIZE = 25;
 
@@ -176,7 +176,7 @@ export function CasesPage() {
                       </td>
                       <td className="num money">{formatCents(c.outstanding_cents, c.currency)}</td>
                       <td className="num">
-                        {c.days_overdue === null ? <span className="muted">—</span> : c.days_overdue}
+                        {c.days_overdue === null ? <span className="muted">{c.outstanding_cents === 0 ? 'Paid' : 'Not due'}</span> : c.days_overdue}
                       </td>
                       <td>
                         <StateBadge state={c.state} />

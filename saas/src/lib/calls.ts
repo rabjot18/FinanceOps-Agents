@@ -3,6 +3,7 @@ import { db, now } from "./db";
 import { saveBusiness, type Business } from "./auth";
 import { retell } from "./retell";
 import { notifyCall } from "./notify";
+import { linkMoneyCall } from "./finance";
 import { fillAnalysis, toPulseCall, type VapiCall } from "./vapi-agent";
 import { vapi } from "./vapi";
 
@@ -38,6 +39,14 @@ export type CallRow = {
   service: string | null;
   transcript_json: string | null;
   recording_url: string | null;
+  finance_status?: string | null; // calls about money: linked / no_match / ambiguous / not_money
+  finance_invoice_id?: string | null;
+  finance_case_id?: string | null;
+  invoice_id?: string | null; // bookings → invoices: raised in FinanceOps when the owner marked it done
+  invoiced_at?: number | null;
+  confirm_status?: string | null; // outgoing confirmation call: calling / confirmed / reschedule / cancel / no_answer / unclear
+  confirm_note?: string | null;
+  confirm_call_id?: string | null;
 };
 
 const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
@@ -65,7 +74,7 @@ export function upsertCall(businessId: string, c: RetellCall) {
     started_at: c.start_timestamp ?? now(),
     duration_ms: c.duration_ms ?? null,
     call_type: c.call_type ?? null,
-    from_number: c.from_number ?? null,
+    from_number: callerNumber(c.from_number, d.callback_number),
     caller_name: str(d.caller_name),
     reason: str(d.reason_for_call),
     summary: str(c.call_analysis?.call_summary),
@@ -101,6 +110,7 @@ export async function syncCalls(b: Business): Promise<number> {
     const full = await retell<RetellCall>("GET", `/v2/get-call/${item.call_id}`);
     if (full.call_status === "registered" || full.call_status === "not_connected") continue;
     upsertCall(b.id, full);
+    if (full.call_analysis) await linkMoneyCall(b.id, full.call_id, b.profile.receptionist.name);
     await notifyCall(b, full.call_id); // email + WhatsApp once, only when analysed and recent
     n++;
   }
@@ -120,7 +130,10 @@ async function syncVapiCalls(b: Business): Promise<number> {
     if (prev && prev !== "{}") continue; // already analysed
     const call = await fillAnalysis(toPulseCall(c));
     upsertCall(b.id, call);
-    if (call.call_analysis) await notifyCall(b, call.call_id);
+    if (call.call_analysis) {
+      await linkMoneyCall(b.id, call.call_id, b.profile.receptionist.name);
+      await notifyCall(b, call.call_id);
+    }
     n++;
   }
   saveBusiness(b.id, { last_synced_at: now() });
@@ -130,3 +143,16 @@ async function syncVapiCalls(b: Business): Promise<number> {
 export function listCalls(businessId: string, limit = 500): CallRow[] {
   return db.prepare("SELECT * FROM calls WHERE business_id = ? ORDER BY started_at DESC LIMIT ?").all(businessId, limit) as CallRow[];
 }
+
+// The caller's number: caller ID when the network passes it, otherwise the number they gave on the call (so a hidden
+// caller ID never shows as "Unknown" when we have their number). North American 10-digit numbers get +1.
+export function callerNumber(callerId: string | null | undefined, given: unknown): string | null {
+  const id = String(callerId ?? "").trim();
+  if (/\d{7,}/.test(id.replace(/\D/g, ""))) return id;
+  const d = String(given ?? "").replace(/\D/g, "");
+  if (d.length === 10) return `+1${d}`;
+  if (d.length === 11 && d.startsWith("1")) return `+${d}`;
+  if (d.length >= 7) return d;
+  return id || null;
+}
+

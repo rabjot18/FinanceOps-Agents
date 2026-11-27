@@ -516,9 +516,11 @@ class MigrationV3Tests(unittest.TestCase):
                          "case_verifications", "sim_clock")
             v5_tables = ("events", "activity", "escalations", "autonomy_state",
                          "agent_controls", "briefings", "sim_playback", "generator_runs",
-                         "model_usage", "case_flow", "sim_customers", "sim_reactions")
+                         "model_usage", "case_flow", "sim_customers", "sim_reactions",
+                         "payment_links", "provider_cursors")  # v8
             with core.transaction():
                 for sql in (*(f"DROP TABLE {t}" for t in v4_tables + v5_tables),
+                            "ALTER TABLE invoices DROP COLUMN customer_phone",  # v9
                             "ALTER TABLE invoices DROP COLUMN due_at",
                             *(f"ALTER TABLE actions DROP COLUMN {c}"
                               for c in ("payload", "payload_hash", "rationale",

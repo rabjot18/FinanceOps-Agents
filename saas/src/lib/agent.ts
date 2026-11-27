@@ -5,13 +5,20 @@ import { activeProvider } from "./calendar";
 import { buildAgentConfig } from "./prompt";
 import { MODEL_CONFIG, retell } from "./retell";
 import { onVapi } from "./vapi";
+import { financeAvailable } from "./finance";
 import { publishVapi, syncVapi } from "./vapi-agent";
+import { syncRetellLines } from "./retell-lines";
 
 // Creates or updates the business's Retell LLM + agent from its profile. Returns the agent id.
 export async function syncAgent(b: Business): Promise<string> {
-  if (onVapi()) return syncVapi(b, calendarBaseFor(b.id));
+  const tools = toolOptsFor(b.id);
+  if (onVapi()) {
+    const id = await syncVapi(b, tools);
+    if (b.rt_out_agent) await syncRetellLines(b).catch((e) => console.error("retell outgoing line sync failed:", e instanceof Error ? e.message : e));
+    return id;
+  }
   const p = b.profile;
-  const cfg = buildAgentConfig(p, { calendarBase: calendarBaseFor(b.id) });
+  const cfg = buildAgentConfig(p, tools);
   const llmBody = {
     start_speaker: "agent",
     begin_message: cfg.begin_message,
@@ -56,6 +63,13 @@ export async function syncAgent(b: Business): Promise<string> {
 }
 
 // Live booking tools only when a calendar (Google or Outlook) is connected AND Retell can reach us (public https APP_URL).
+// What the receptionist can do live: book (calendar connected) and look up invoices (FinanceOps connected). Live tools
+// need a public https address Retell/Vapi can reach; without one, money questions become messages for the accounts team.
+export function toolOptsFor(businessId: string) {
+  const finance = financeAvailable();
+  return { calendarBase: calendarBaseFor(businessId), financeBase: finance ? publicUrl() ?? undefined : undefined, finance };
+}
+
 export function calendarBaseFor(businessId: string): string | undefined {
   return activeProvider(businessId) ? publicUrl() ?? undefined : undefined;
 }

@@ -1,6 +1,7 @@
 import { businessFor, requireUser } from "@/lib/auth";
 import { listCalls, type CallRow } from "@/lib/calls";
-import { PageHead, SyncButton, WelcomeNote } from "@/components/Dashboard";
+import { BriefingCard, PageHead, SyncButton, WelcomeNote } from "@/components/Dashboard";
+import { buildBriefing } from "@/lib/briefing";
 import { TodayDesk, type HourRow } from "@/components/Today";
 import { tagOf } from "@/lib/callview";
 
@@ -43,6 +44,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/dashboard"
   today.forEach((c) => { const t = tagOf(c).label; counts.set(t, (counts.get(t) ?? 0) + 1); });
   const dateTitle = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: tz });
   const urgentWaiting = waiting.filter((c) => c.urgency === "urgent").length;
+  const briefing = await buildBriefing(b);
 
   return (
     <div>
@@ -56,6 +58,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/dashboard"
         }>
         <SyncButton />
       </PageHead>
+      <BriefingCard br={briefing} />
       <TodayDesk rows={rows} calls={today} waiting={waiting} counts={[...counts].sort((a, z) => z[1] - a[1])} agentName={name} timezone={tz} dateTitle={dateTitle} />
     </div>
   );

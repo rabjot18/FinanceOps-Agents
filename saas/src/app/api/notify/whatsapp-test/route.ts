@@ -14,7 +14,7 @@ export const POST = withBusiness(async (b) => {
   };
   const m = summaryText(b, sample);
   try {
-    const sid = await sendWhatsApp(to, `Test from Pulse\n\n${m.body}`, m.template);
+    const sid = await sendWhatsApp(to, `Test from FinanceOps\n\n${m.body}`, m.template);
     await new Promise((r) => setTimeout(r, 2500));
     const problem = sid ? await deliveryProblem(sid) : null;
     if (problem) return fail(problem, 502);

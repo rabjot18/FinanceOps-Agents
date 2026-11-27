@@ -5,7 +5,7 @@ import { localDate, openSlots, slotLabel, withinHours } from "./slots";
 
 // The receptionist's two calendar tools, independent of the voice platform. Retell's custom-function routes and Vapi's
 // tool-call route both resolve the business, then call these and send back the reply object.
-export type ToolCall = { businessId: string; profile: Profile; callId?: string; args: Record<string, unknown> };
+export type ToolCall = { businessId: string; profile: Profile; callId?: string; fromNumber?: string; args: Record<string, unknown> };
 export type ToolReply = Record<string, unknown>;
 
 // Anything that goes wrong is told to the agent in words it can act on: fall back to a request.
@@ -59,7 +59,7 @@ export async function bookAppointment(t: ToolCall): Promise<ToolReply> {
     await calendarCreate(t.businessId, {
       start, end, timeZone: t.profile.timezone, callId: t.callId,
       summary: `${service}: ${name}`,
-      description: [`Booked by ${r} (Pulse) on a phone call.`, phone && `Phone: ${phone}`, a.notes && `Notes: ${String(a.notes).slice(0, 500)}`].filter(Boolean).join("\n"),
+      description: [`Booked by ${r} (FinanceOps) on a phone call.`, phone && `Phone: ${phone}`, a.notes && `Notes: ${String(a.notes).slice(0, 500)}`].filter(Boolean).join("\n"),
     });
     return { ok: true, message: `Booked: ${service} for ${name}, ${slotLabel(start, t.profile.timezone)}. Confirm this to the caller.` };
   } catch (e) {

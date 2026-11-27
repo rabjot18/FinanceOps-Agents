@@ -130,7 +130,7 @@ export async function msCreateEvent(businessId: string, e: { start: number; end:
   });
 }
 
-// Microsoft has no simple refresh-token revocation endpoint for this flow; the owner can also remove Pulse at account.live.com/consent.
+// Microsoft has no simple refresh-token revocation endpoint for this flow; the owner can also remove FinanceOps at account.live.com/consent.
 export function msDisconnect(businessId: string) {
   db.prepare("DELETE FROM connections WHERE business_id = ? AND provider = 'microsoft'").run(businessId);
   cache.delete(businessId);

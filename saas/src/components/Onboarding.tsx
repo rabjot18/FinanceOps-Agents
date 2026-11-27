@@ -219,7 +219,7 @@ function Interview({ biz, setBiz, aiReady, dir, onBack, onDone }: { biz: Biz; se
   return (
     <main className="min-h-dvh flex flex-col">
       <StepBar section={2} onBack={onBack}>
-        <div role="group" aria-label="Answer by" className="flex border border-[var(--rule-strong)] rounded-[6px] p-0.5 bg-white shrink-0">
+        <div role="group" aria-label="Answer by" className="flex border border-[var(--rule-strong)] rounded-[6px] p-0.5 bg-[var(--sheet)] shrink-0">
           <button aria-pressed={!talk} onClick={() => setTalk(false)} className={`h-8 px-3 rounded-[4px] text-sm ${!talk ? "bg-[var(--cloth)] text-[var(--cloth-ink)] font-semibold" : ""}`}>Type</button>
           <button aria-pressed={talk} onClick={() => setTalk(true)} className={`h-8 px-3 rounded-[4px] text-sm ${talk ? "bg-[var(--cloth)] text-[var(--cloth-ink)] font-semibold" : ""}`}>Talk</button>
         </div>
@@ -277,7 +277,7 @@ function formatAnswer(q: Question, a: Answer | undefined, p: Profile): string {
 
 function CatalogPreview({ items, noun }: { items: CatalogItem[]; noun: string }) {
   return (
-    <div className="mt-3 rounded-[6px] border border-[var(--rule)] bg-white p-3">
+    <div className="mt-3 rounded-[6px] border border-[var(--rule)] bg-[var(--sheet)] p-3">
       <p className="text-sm font-semibold">{items.length} items from your {noun}</p>
       <ul className="mt-1 max-h-52 overflow-auto text-sm ruled">
         {items.map((i) => (

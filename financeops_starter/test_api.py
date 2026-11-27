@@ -10,6 +10,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from api import create_app
+from core import FinanceCore
 
 TOKEN = "test-owner-token"
 AUTH = {"Authorization": f"Bearer {TOKEN}"}
@@ -177,6 +178,87 @@ class ApiTests(unittest.TestCase):
         self.approve()
         self.call("POST", "/demo/disputes", {"invoice_id": "inv-1", "disputed": False})
         self.call("POST", "/actions/action-1/execute", headers=AUTH)
+
+    def test_owner_invoice_for_completed_work(self):
+        """Pulse raises an invoice when an appointment is done: owner-only, completion stored as evidence, idempotent."""
+        body = {"invoice_id": "PUL-1", "customer": "Sara Mendes", "total_cents": 6800,
+                "due_at": "2026-12-15T00:00:00+00:00", "contact_email": "sara@example.com",
+                "completion_note": "Cut and style done Thursday 2:30, confirmed by the owner."}
+        self.call("POST", "/invoices", body, expect=401)
+        out = self.call("POST", "/invoices", body, headers=AUTH)
+        self.assertEqual((out["customer"], out["total_cents"], out["outstanding_cents"]), ("Sara Mendes", 6800, 6800))
+        evidence = self.call("GET", "/cases/case-PUL-1/workspace", headers=AUTH)["evidence"]
+        self.assertIn("completion-PUL-1", [e["id"] for e in evidence])
+        self.call("POST", "/invoices", body, headers=AUTH)  # replay: no-op
+        self.call("POST", "/invoices", {**body, "total_cents": 9900}, headers=AUTH, expect=409)
+        self.call("POST", "/invoices", {**body, "invoice_id": "PUL-2", "contact_email": "not-an-email"}, headers=AUTH, expect=422)
+        self.call("GET", "/invoices/PUL-2", expect=404)  # rejected up front: nothing half-created
+
+    def test_owner_reply_records_phone_call_evidence(self):
+        """Pulse posts what a caller said about an invoice: owner-only, stored as evidence, replays are harmless."""
+        self.seed()
+        body = {"evidence_id": "pulse-call-1", "body": "Phone call: caller says the remaining CAD 2,000 was paid Friday."}
+        self.call("POST", "/invoices/inv-1/replies", body, expect=401)
+        out = self.call("POST", "/invoices/inv-1/replies", body, headers=AUTH)
+        self.assertIn("pulse-call-1", [e["id"] for e in out["evidence"]])
+        self.call("POST", "/invoices/inv-1/replies", body, headers=AUTH)  # same id and body: no-op
+        self.call("POST", "/invoices/inv-1/replies", {**body, "body": "changed"}, headers=AUTH, expect=409)
+        self.call("POST", "/invoices/nope/replies", {**body, "evidence_id": "pulse-call-2"}, headers=AUTH, expect=404)
+
+    def test_owner_dispute_from_a_phone_call_stops_chasing_and_escalates(self):
+        """Pulse reports a verified caller's dispute: owner-only, the invoice is disputed at once, the caller's words
+        are stored as an untrusted reply, the case leaves normal chasing, and a replay changes nothing."""
+        self.seed()
+        body = {"evidence_id": "pulse-live-call9-1", "body": "Phone call: the caller disputes the charge; the dive was cancelled for weather."}
+        self.call("POST", "/invoices/inv-1/disputes", body, expect=401)
+        case = self.call("POST", "/invoices/inv-1/disputes", body, headers=AUTH)
+        self.assertTrue(self.call("GET", "/invoices/inv-1")["disputed"])
+        self.assertNotIn(case["state"], ("detected", "awaiting_approval", "resolved"))
+        core = FinanceCore(self.path)
+        try:
+            self.assertIn("pulse-live-call9-1", [e["id"] for e in core.evidence("inv-1")])
+        finally:
+            core.close()
+        again = self.call("POST", "/invoices/inv-1/disputes", body, headers=AUTH)  # replay: harmless
+        self.assertEqual(again["state"], case["state"])
+        self.call("POST", "/invoices/nope/disputes", {**body, "evidence_id": "pulse-live-x"}, headers=AUTH, expect=404)
+
+    def test_owner_records_a_payment_made_another_way(self):
+        """CAD 12,000 invoice, CAD 10,000 in: the owner records the last CAD 2,000 by e-Transfer and the case closes."""
+        self.seed()
+        body = {"payment_id": "etr-77", "amount_cents": 200_000, "method": "e-transfer", "reference": "CA4471"}
+        self.call("POST", "/invoices/inv-1/payments", body, expect=401)
+        self.call("POST", "/invoices/inv-1/payments", {**body, "payment_id": "too-much", "amount_cents": 300_000},
+                  headers=AUTH, expect=409)  # more than is owed: refused
+        out = self.call("POST", "/invoices/inv-1/payments", body, headers=AUTH)
+        self.assertEqual(out["outstanding_cents"], 0)
+        self.assertEqual(self.call("GET", f"/cases/{out['case_id']}")["state"], "resolved")
+        self.call("POST", "/invoices/inv-1/payments", body, headers=AUTH)  # replay: harmless
+        self.assertEqual(self.call("GET", "/invoices/inv-1")["settled_cents"], 1_200_000)
+
+    def test_owner_discount_changes_the_total_and_can_close_the_case(self):
+        self.seed()
+        body = {"amendment_id": "disc-1", "total_cents": 1_000_000, "reason": "Goodwill discount for the delay"}
+        self.call("POST", "/invoices/inv-1/amendments", body, expect=401)
+        self.call("POST", "/invoices/inv-1/amendments", {**body, "amendment_id": "too-low", "total_cents": 900_000},
+                  headers=AUTH, expect=409)  # below what's already paid
+        out = self.call("POST", "/invoices/inv-1/amendments", body, headers=AUTH)
+        self.assertEqual((out["total_cents"], out["outstanding_cents"]), (1_000_000, 0))
+        self.assertEqual(self.call("GET", f"/cases/{out['case_id']}")["state"], "resolved")
+        self.call("POST", "/invoices/inv-1/amendments", body, headers=AUTH)  # replay: harmless
+        core = FinanceCore(self.path)
+        try:
+            notes = [e["body"] for e in core.evidence("inv-1") if e["id"] == "amendment-disc-1"]
+            self.assertIn("Goodwill discount", notes[0])
+        finally:
+            core.close()
+
+    def test_customer_phone_is_stored_and_shown(self):
+        self.seed()
+        self.call("POST", "/invoices/inv-1/customer", {"phone": "416-555-0101"}, expect=401)
+        out = self.call("POST", "/invoices/inv-1/customer", {"phone": "416-555-0101"}, headers=AUTH)
+        self.assertEqual(out["customer_phone"], "4165550101")
+        self.call("POST", "/invoices/inv-1/customer", {"phone": "call me"}, headers=AUTH, expect=422)
 
     def test_demo_routes_are_off_unless_enabled(self):
         self.client.close()

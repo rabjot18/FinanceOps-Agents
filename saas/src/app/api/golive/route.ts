@@ -32,7 +32,7 @@ export const POST = withBusiness(async (b, req) => {
     } catch (e) {
       const m = e instanceof Error ? e.message : String(e);
       console.error("number purchase failed:", m);
-      if (/card|payment|billing|balance|credit/i.test(m)) return fail("Pulse's phone provider needs a payment card on file before it can add a number.", 402);
+      if (/card|payment|billing|balance|credit/i.test(m)) return fail("FinanceOps' phone provider needs a payment card on file before it can add a number.", 402);
       if (/area|available|inventory|no.*number/i.test(m)) return fail("No numbers left in that area code. Try a nearby one, or leave it blank.");
       return fail("Couldn't get a number right now. Try again in a minute.", 502);
     }

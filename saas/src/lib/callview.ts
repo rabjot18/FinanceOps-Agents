@@ -6,7 +6,7 @@ export const fmtTime = (ms: number, timeZone?: string) => new Date(ms).toLocaleT
 export const fmtClock = (ms: number, timeZone?: string) => fmtTime(ms, timeZone).replace(/\s?[ap]m$/, "");
 export const fmtDur = (ms: number | null) => (ms ? `${Math.floor(ms / 60000)}:${String(Math.round((ms % 60000) / 1000)).padStart(2, "0")}` : "");
 export const fmtPhone = (n: string | null) => {
-  if (!n) return n;
+  if (!n || n.replace(/\D/g, "").length < 7) return null; // "Unknown", "anonymous": no number to show
   const m = n.replace(/[^\d+]/g, "").match(/^\+?1?(\d{3})(\d{3})(\d{4})$/);
   return m ? `(${m[1]}) ${m[2]}-${m[3]}` : n;
 };
@@ -18,4 +18,4 @@ export const relDay = (ms: number, timeZone?: string) => {
   return new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone });
 };
 export const tagOf = (c: CallRow) => (c.urgency === "urgent" ? { cls: "tag-urgent", label: "Urgent" } : { cls: `tag-${c.outcome.split(" ")[0]}`, label: c.outcome });
-export const who = (c: CallRow) => c.caller_name || fmtPhone(c.from_number) || (c.call_type === "web_call" ? "Test call (browser)" : "Unknown caller");
+export const who = (c: CallRow) => c.caller_name || fmtPhone(c.from_number) || (c.call_type === "web_call" ? "Test call (browser)" : "Caller (number withheld)");

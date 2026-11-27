@@ -17,7 +17,7 @@ export function ScanPreview({ src, label }: { src?: string; label: string }) {
       {src ? <img src={src} alt="" className="w-full max-h-64 object-cover opacity-70" /> : <div className="h-40 bg-[repeating-linear-gradient(180deg,#fff_0_27px,var(--rule)_27px_28px)]" />}
       <motion.div aria-hidden="true" className="absolute inset-x-0 h-0 border-t-2 border-[var(--pen)] shadow-[0_0_0_6px_rgba(36,71,122,.12)]"
         initial={{ top: "8%" }} animate={{ top: ["8%", "92%"] }} transition={{ duration: 1.8, repeat: Infinity, repeatType: "reverse", ease: "easeInOut" }} />
-      <p className="absolute bottom-3 left-3 bg-white border border-[var(--rule)] rounded-[4px] px-2.5 py-1 text-sm font-semibold" aria-live="polite">{label}</p>
+      <p className="absolute bottom-3 left-3 bg-[var(--sheet)] border border-[var(--rule)] rounded-[4px] px-2.5 py-1 text-sm font-semibold" aria-live="polite">{label}</p>
     </div>
   );
 }

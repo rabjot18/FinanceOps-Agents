@@ -21,6 +21,13 @@ export type BusinessRow = {
   calcom_app_id: string | null;
   platform: string; // "retell" or "vapi": where agent_id lives
   phone_id: string | null; // the platform's id for phone_number (Vapi)
+  briefing_sent_on?: string | null; // local YYYY-MM-DD the morning briefing last went out
+  // Outgoing-calls line on Retell (incoming stays on Vapi): LLM + agent ids for callbacks (in) and outgoing calls (out).
+  rt_in_llm?: string | null;
+  rt_in_agent?: string | null;
+  rt_out_llm?: string | null;
+  rt_out_agent?: string | null;
+  rt_number?: string | null;
   status: string;
   last_synced_at: number | null;
 };

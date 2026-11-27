@@ -20,8 +20,8 @@ export class WhatsAppError extends Error {
 
 // Plain-English reasons for the Twilio errors owners actually hit.
 const EXPLAIN: Record<number, string> = {
-  63015: "This phone hasn't joined Pulse's WhatsApp test number yet. Send the \"join\" code from it first.",
-  63016: "WhatsApp only allows free messages within 24 hours of your last message to Pulse's number. Send it any message, then try again.",
+  63015: "This phone hasn't joined FinanceOps' WhatsApp test number yet. Send the \"join\" code from it first.",
+  63016: "WhatsApp only allows free messages within 24 hours of your last message to FinanceOps' number. Send it any message, then try again.",
   21211: "That doesn't look like a valid phone number.",
   21608: "Twilio trial accounts can only message verified numbers.",
 };
@@ -69,7 +69,7 @@ export function summaryText(b: Business, c: CallRow) {
     c.service || c.appointment_time ? `Requested: ${[c.service, c.appointment_time].filter(Boolean).join(", ")}` : "",
     c.follow_up ? "They want a call back." : "",
     "",
-    `Open in Pulse: ${process.env.APP_URL ?? ""}/dashboard/history`,
+    `Open in FinanceOps: ${process.env.APP_URL ?? ""}/dashboard/history`,
   ];
   return {
     body: lines.filter((l, i, a) => l || (a[i - 1] ?? "") !== "").join("\n").trim(),

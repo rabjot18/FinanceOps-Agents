@@ -2,6 +2,8 @@ import { upsertCall } from "@/lib/calls";
 import { db } from "@/lib/db";
 import { businessFor } from "@/lib/auth";
 import { notifyCall } from "@/lib/notify";
+import { linkMoneyCall } from "@/lib/finance";
+import { recordRetellConfirmation } from "@/lib/retell-lines";
 import { retellVerified } from "@/lib/retellsig";
 import { whatsappTransfer } from "@/lib/whatsapp";
 import { geminiAvailable, geminiJSON } from "@/lib/gemini";
@@ -26,15 +28,29 @@ async function gistOf(transcript?: string): Promise<string | null> {
 // and sends an instant WhatsApp heads-up the moment a transfer starts.
 export async function POST(req: Request) {
   const raw = await req.text();
-  if (!retellVerified(raw, req.headers.get("x-retell-signature"))) return new Response("unauthorized", { status: 401 });
+  if (!retellVerified(raw, req.headers.get("x-retell-signature"))) {
+    console.error("retell webhook: signature check failed (is RETELL_API_KEY the key with the webhook badge?)", req.headers.get("x-retell-signature") ? "signed" : "unsigned");
+    return new Response("unauthorized", { status: 401 });
+  }
   const { event, call } = JSON.parse(raw) as { event: string; call: WebhookCall };
-  const biz = db.prepare("SELECT id, user_id FROM businesses WHERE agent_id = ?").get(call.agent_id) as { id: string; user_id: string } | undefined;
+  const biz = db.prepare("SELECT id, user_id FROM businesses WHERE agent_id = ? OR rt_out_agent = ? OR rt_in_agent = ?")
+    .get(call.agent_id, call.agent_id, call.agent_id) as { id: string; user_id: string } | undefined;
   if (!biz) return new Response(null, { status: 204 });
+  const meta = ((call as { metadata?: Record<string, unknown> }).metadata ?? {}) as Record<string, unknown>;
+  if (meta.pulse_kind === "confirm" && typeof meta.booking_id === "string" && (event === "call_analyzed" || event === "call_ended")) {
+    // An outgoing confirmation call from the Retell line: log it, and record the answer on the booking.
+    if (event === "call_analyzed") await recordRetellConfirmation(businessFor(biz.user_id), meta.booking_id, call);
+    return new Response(null, { status: 204 });
+  }
   if (event === "transfer_started") {
     await whatsappTransfer(businessFor(biz.user_id), call, await gistOf(call.transcript));
   } else if (event === "call_analyzed" || event === "call_ended") {
     upsertCall(biz.id, call);
-    if (event === "call_analyzed") await notifyCall(businessFor(biz.user_id), call.call_id);
+    if (event === "call_analyzed") {
+      const b = businessFor(biz.user_id);
+      await linkMoneyCall(b.id, call.call_id, b.profile.receptionist.name);
+      await notifyCall(b, call.call_id);
+    }
   }
   return new Response(null, { status: 204 });
 }

@@ -2,6 +2,8 @@ import { businessFor, requireUser } from "@/lib/auth";
 import { listCalls, type CallRow } from "@/lib/calls";
 import { PageHead } from "@/components/Dashboard";
 import { AppointmentBook, type ApptGroup } from "@/components/Appointments";
+import { financeAvailable, priceFor, syncDemoCustomers } from "@/lib/finance";
+import { syncConfirmationCalls } from "@/lib/retell-lines";
 
 const DAY = 86_400_000;
 const WEEK = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
@@ -34,32 +36,56 @@ export default async function AppointmentsPage() {
   const u = await requireUser();
   const b = businessFor(u.id);
   const tz = b.profile.timezone;
-  const reqs = listCalls(b.id).filter((c) => c.outcome === "Booked" || c.outcome === "Request" || c.appointment_time);
+  await syncDemoCustomers(b).catch(() => 0); // synthetic plumbing customers from "Run the flow"
+  await syncConfirmationCalls(b).catch(() => 0); // answers from Maya's outgoing calls, if a webhook was missed
+  const reqs = listCalls(b.id).filter((c) => c.call_type !== "outbound_call" && (c.outcome === "Booked" || c.outcome === "Request" || c.appointment_time));
   const today = ymdIn(Date.now(), tz);
   const tomorrow = addDays(today, 1);
 
-  const byDay = new Map<string, { c: CallRow; time: string | null; mins: number }[]>();
-  for (const c of reqs) {
-    const r = requested(c, tz);
-    const key = r.ymd === null ? "unsettled" : r.ymd < today ? "earlier" : r.ymd;
-    byDay.set(key, [...(byDay.get(key) ?? []), { c, time: r.time, mins: r.mins }]);
+  // Order of the page: bookings still to confirm (by the day asked for, upcoming first, then any whose day has
+  // passed), then those with no day agreed yet, then everything already confirmed at the bottom.
+  type Item = { c: CallRow; time: string | null; mins: number; ymd: string | null };
+  const items: Item[] = reqs.map((c) => { const r = requested(c, tz); return { c, time: r.time, mins: r.mins, ymd: r.ymd }; });
+  const byDay = new Map<string, Item[]>();
+  for (const it of items.filter(({ c }) => !c.done)) {
+    const key = it.ymd === null ? "unsettled" : it.ymd < today ? "earlier" : it.ymd;
+    byDay.set(key, [...(byDay.get(key) ?? []), it]);
   }
-  const order = (k: string) => (k === "earlier" ? "0" : k === "unsettled" ? "9" : `1${k}`);
+  const order = (k: string) => (k === "unsettled" ? "9" : k === "earlier" ? "8" : `1${k}`);
   const groups: ApptGroup[] = [...byDay]
     .sort(([a], [z]) => order(a).localeCompare(order(z)))
-    .map(([key, items]) => ({
+    .map(([key, its]) => ({
       key,
-      label: key === "unsettled" ? "Day not settled" : key === "earlier" ? "Earlier" : key === today ? "Today" : key === tomorrow ? "Tomorrow" : longDate(key),
-      sub: key === today || key === tomorrow ? longDate(key) : key === "unsettled" ? "call to agree a day" : key === "earlier" ? "dates already past" : undefined,
-      items: items.sort((a, z) => a.mins - z.mins).map(({ c, time }) => ({ c, time })),
+      label: key === "unsettled" ? "Day not settled" : key === "earlier" ? "Date already passed" : key === today ? "Today" : key === tomorrow ? "Tomorrow" : longDate(key),
+      sub: key === today || key === tomorrow ? longDate(key) : key === "unsettled" ? "call to agree a day" : key === "earlier" ? "still not confirmed" : undefined,
+      items: its.sort((a, z) => a.mins - z.mins).map(({ c, time }) => ({ c, time })),
     }));
+  const confirmed = items.filter(({ c }) => c.done).sort((a, z) => {
+    const ka = a.ymd ?? "", kz = z.ymd ?? "";
+    const upA = ka >= today, upZ = kz >= today;
+    if (upA !== upZ) return upA ? -1 : 1; // upcoming before past
+    if (ka !== kz) return upA ? ka.localeCompare(kz) : kz.localeCompare(ka); // upcoming: soonest first; past: newest first
+    return a.mins - z.mins;
+  });
+  const shortDay = (ymd: string) => new Date(ymd + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  if (confirmed.length)
+    groups.push({
+      key: "confirmed",
+      label: "Confirmed",
+      sub: `${confirmed.length} booking${confirmed.length === 1 ? "" : "s"}, upcoming first`,
+      items: confirmed.map(({ c, time, ymd }) => ({ c, time: ymd ? `${ymd === today ? "Today" : shortDay(ymd)}${time ? ` · ${time}` : ""}` : time })),
+    });
   const open = reqs.filter((c) => !c.done).length;
 
   return (
     <div>
       <PageHead title="Appointments"
-        sub={reqs.length ? `${open} booking request${open === 1 ? "" : "s"} to confirm, filed under the day the caller asked for. Call back, then tick it off.` : `Booking requests ${b.profile.receptionist.name} takes land here.`} />
-      <AppointmentBook groups={groups} timezone={tz} />
+        sub={reqs.length ? `${open} booking request${open === 1 ? "" : "s"} to confirm, at the top, by the day the caller asked for. Confirmed bookings are at the bottom.` : `Booking requests ${b.profile.receptionist.name} takes land here.`} />
+      <AppointmentBook groups={groups} timezone={tz}
+        money={financeAvailable() ? {
+          currency: process.env.FINANCEOPS_CURRENCY || "CAD",
+          prices: Object.fromEntries(reqs.map((c) => [c.id, priceFor(c.service, b.profile.catalog, process.env.FINANCEOPS_CURRENCY || "CAD")])),
+        } : null} />
       <p className="small mt-8">Days are read from what the caller said. Live calendar booking arrives with calendar connections.</p>
     </div>
   );

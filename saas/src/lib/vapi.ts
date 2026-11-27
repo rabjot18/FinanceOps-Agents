@@ -9,7 +9,7 @@ export class VapiError extends Error {
   }
 }
 
-// Which voice platform new and rebuilt receptionists use. VOICE_PLATFORM=vapi switches Pulse to Vapi; anything else is Retell.
+// Which voice platform new and rebuilt receptionists use. VOICE_PLATFORM=vapi switches FinanceOps to Vapi; anything else is Retell.
 export const onVapi = () => process.env.VOICE_PLATFORM === "vapi" && Boolean(process.env.VAPI_API_KEY);
 
 export async function vapi<T = unknown>(method: string, path: string, body?: unknown): Promise<T> {

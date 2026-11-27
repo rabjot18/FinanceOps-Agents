@@ -7,7 +7,7 @@ import { fmtDur, fmtPhone, fmtTime, tagOf, who } from "./callview";
 // Post-call summary emails through Resend (docs/resend.md). One email per call, guarded by calls.notified_at.
 const API = "https://api.resend.com/emails";
 export const emailAvailable = () => Boolean(process.env.RESEND_API_KEY);
-const FROM = () => process.env.RESEND_FROM || "Pulse <onboarding@resend.dev>";
+const FROM = () => process.env.RESEND_FROM || "FinanceOps <onboarding@resend.dev>";
 
 export class EmailError extends Error {}
 
@@ -61,12 +61,12 @@ export function summaryEmail(b: Business, c: CallRow) {
     ...rows.map(([k, v]) => `${k}: ${v}`),
     c.follow_up ? "\nThey want a call back." : "",
     "",
-    `Open in Pulse: ${link}`,
+    `Open in FinanceOps: ${link}`,
   ].join("\n");
   const html = `<!doctype html><html><body style="margin:0;background:#fbfcfa;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#16201b">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fbfcfa;padding:24px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #e1e7e0;border-radius:10px;overflow:hidden">
-<tr><td style="background:#1d3a30;color:#eaf1ec;padding:14px 20px;font-weight:700;font-size:15px">Pulse · ${esc(p.receptionist.name || "Maya")} took a call for ${esc(p.name)}</td></tr>
+<tr><td style="background:#4f46e5;color:#ffffff;padding:14px 20px;font-weight:700;font-size:15px">FinanceOps · ${esc(p.receptionist.name || "Maya")} took a call for ${esc(p.name)}</td></tr>
 ${urgent ? `<tr><td style="background:#b3261e;color:#fff;padding:8px 20px;font-weight:700;font-size:14px">Urgent: call them back first</td></tr>` : ""}
 <tr><td style="padding:20px">
 <div style="font-size:22px;font-weight:800;line-height:1.2">${esc(name)}</div>
@@ -76,9 +76,9 @@ ${urgent ? `<tr><td style="background:#b3261e;color:#fff;padding:8px 20px;font-w
 ${rows.map(([k, v]) => `<tr><td style="padding:8px 0;color:#55655b;width:110px;border-bottom:1px solid #e1e7e0">${esc(k)}</td><td style="padding:8px 0;border-bottom:1px solid #e1e7e0">${esc(v)}</td></tr>`).join("")}
 </table>
 ${c.follow_up ? `<p style="font-size:14px;margin:14px 0 0;color:#b3261e;font-weight:600">They want a call back.</p>` : ""}
-<p style="margin:20px 0 0">${c.from_number ? `<a href="tel:${esc(c.from_number)}" style="display:inline-block;background:#1d3a30;color:#fff;text-decoration:none;padding:10px 16px;border-radius:6px;font-weight:600;font-size:14px;margin-right:8px">Call back</a>` : ""}<a href="${esc(link)}" style="display:inline-block;border:1px solid #c7d1c7;color:#16201b;text-decoration:none;padding:9px 16px;border-radius:6px;font-weight:600;font-size:14px">Open in Pulse</a></p>
+<p style="margin:20px 0 0">${c.from_number ? `<a href="tel:${esc(c.from_number)}" style="display:inline-block;background:#4f46e5;color:#fff;text-decoration:none;padding:10px 16px;border-radius:6px;font-weight:600;font-size:14px;margin-right:8px">Call back</a>` : ""}<a href="${esc(link)}" style="display:inline-block;border:1px solid #c7d1c7;color:#16201b;text-decoration:none;padding:9px 16px;border-radius:6px;font-weight:600;font-size:14px">Open in FinanceOps</a></p>
 </td></tr></table>
-<p style="font-size:12px;color:#55655b;margin-top:12px">You get this because you're the contact for ${esc(p.name)} on Pulse.</p>
+<p style="font-size:12px;color:#55655b;margin-top:12px">You get this because you're the contact for ${esc(p.name)} on FinanceOps.</p>
 </td></tr></table></body></html>`;
   return { subject, html, text };
 }

@@ -1,5 +1,31 @@
 # Pulse design system
 
+> **2026-11-26: combined product (Pulse + FinanceOps).** The owner chose FinanceOps' look for the whole product ("keep
+> FinanceOps' look… bring Pulse's onboarding etc. to FinanceOps' design so it feels like one product"). The app (sign-in,
+> onboarding, dashboard, Money) now uses FinanceOps' system, still through Pulse's token names in `src/app/globals.css`:
+> - **Colours:** indigo accent `#4f46e5` (`--cloth`/`--pen`), soft indigo `#eef0ff` for selected items, a cool grey
+>   ground `#f4f5f8` (`--paper`), white cards with a `#e3e6ec` border and a soft shadow, money green `#047857` (`--ok`),
+>   amber `#b45309`, and danger red `#c2261c` (`--ribbon`, urgent only).
+> - **Type:** the system font stack. Archivo stays loaded only for the marketing landing page.
+> - **Shape:** 9px controls, 14px cards, pill tags with a dot, and pill toggles.
+> - **Shell:** a white sidebar with a right border, the selected item in soft indigo, and section labels
+>   (Front desk / Money). An account card sits at the bottom. On phones: a frosted white top bar and bottom tab bar.
+> - **Mark:** the Pulse voice bars on FinanceOps' indigo-to-green gradient tile; the centre bar is amber (`#fde68a`).
+> - **Sign-in panel:** an indigo gradient with two sample cards (front desk + money).
+> - **Money:** FinanceOps' own screens through `/finance/app` (its `build:embed`), which share this palette.
+>
+> **Dark mode (2026-11-26), the default.** FinanceOps' own dark tokens, which `globals.css` maps onto Pulse's names:
+> - **Colours:** ground `#0a0d14`, cards `#111622`, borders `#212a3b`, text `#e8ecf3`, accent `#7c83ff` with **dark
+>   text on accent buttons** (`--cloth-ink #0a0d14`) for contrast, plus softened status colours.
+> - **The switch:** Dark / Light / System, in the sidebar footer (and under Receptionist on phones). The choice is
+>   stored in the `pulse_theme` cookie, which the root layout reads to set `<html data-theme>`, so there's no flash.
+> - **Money screens:** they get `?theme=` and use FinanceOps' `.embed.dark` tokens.
+> - **Fixed colours:** use `--inverse-bg/--inverse-ink` (tooltips, undo bar), `--badge-ink` and `--hatch` instead.
+>
+> The appointment-book notes below describe the earlier look. Its day page, ribbon and motion ideas still shape
+> the components, but its colours and type are replaced. The marketing landing (`src/app/Landing.tsx`) still uses the old look.
+
+
 **World:** the front-desk appointment book. Chosen by the owner on 2026-11-16 over "message pad", "order ticket rail" and "clean and familiar".
 It replaced the earlier pastel-gradient look.
 

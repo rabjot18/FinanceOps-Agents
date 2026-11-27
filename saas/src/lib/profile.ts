@@ -52,6 +52,8 @@ export type Profile = {
   answers: Record<string, string | string[] | boolean>;
   transfer: { rule: "insist" | "always" | "never"; number?: string };
   notifyEmail?: string;
+  briefing?: boolean; // the 7am morning briefing email; on unless turned off
+  autoInvoice?: boolean; // invoice a booking in Money when the owner confirms it; on unless turned off
   notifyWhatsApp?: string; // E.164; WhatsApp call summaries + transfer alerts
   extra: string[]; // free-form facts and "teach Maya" instructions, newest last
   receptionist: { name: string; voiceId?: string; voiceLabel?: string };

@@ -36,5 +36,6 @@ __pycache__/
 
 # Frontend build and test output
 financeops_starter/frontend/dist/
+financeops_starter/frontend/dist-embed/
 test-results/
 playwright-report/

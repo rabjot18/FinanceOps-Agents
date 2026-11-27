@@ -19,13 +19,13 @@ const GOOGLE_MSG: Record<string, string> = {
   connected: "Google Calendar is connected.",
   cancelled: "Google connection cancelled. Nothing changed.",
   error: "Google didn't connect. Try again, and tick both calendar boxes on Google's screen.",
-  unavailable: "Google Calendar isn't switched on for Pulse yet.",
+  unavailable: "Google Calendar isn't switched on for FinanceOps yet.",
 };
 const OUTLOOK_MSG: Record<string, string> = {
   connected: "Outlook Calendar is connected.",
   cancelled: "Outlook connection cancelled. Nothing changed.",
   error: "Outlook didn't connect. Try again and accept the calendar permission on Microsoft's screen.",
-  unavailable: "Outlook Calendar isn't switched on for Pulse yet.",
+  unavailable: "Outlook Calendar isn't switched on for FinanceOps yet.",
 };
 
 export function Connections({ initial, returnTo, agentName, notifyEmail, notifyWhatsApp, accountEmail }: {
@@ -70,7 +70,7 @@ export function Connections({ initial, returnTo, agentName, notifyEmail, notifyW
                 <div className="flex-1 min-w-[200px]">
                   <p className="font-semibold">{row.name}</p>
                   <p className="small">
-                    {st === "ok" && (c.liveBooking ? `Connected as ${row.conn!.account}. ${agentName} checks your free times and books callers in.` : `Connected as ${row.conn!.account}. Live booking switches on once Pulse is online; until then ${agentName} takes booking requests.`)}
+                    {st === "ok" && (c.liveBooking ? `Connected as ${row.conn!.account}. ${agentName} checks your free times and books callers in.` : `Connected as ${row.conn!.account}. Live booking switches on once FinanceOps is online; until then ${agentName} takes booking requests.`)}
                     {st === "expired" && `The connection to ${row.conn!.account} expired. Reconnect so ${agentName} can keep booking.`}
                     {st === "none" && (other?.status === "ok" ? `Connecting this replaces your ${row.key === "google" ? "Outlook" : "Google"} calendar.` : `${agentName} sees when you're free and books real times into your calendar.`)}
                   </p>
@@ -108,7 +108,7 @@ export function Connections({ initial, returnTo, agentName, notifyEmail, notifyW
               return `Test sent to ${r.to}. Check your inbox (and spam, the first time).`;
             })}>{busy === "test" ? "Sending…" : "Send me a test"}</button>
           </div>
-          {!c.emailReady && <p className="small">Email sending isn&apos;t switched on for Pulse yet. Your address is saved for when it is.</p>}
+          {!c.emailReady && <p className="small">Email sending isn&apos;t switched on for FinanceOps yet. Your address is saved for when it is.</p>}
         </form>
       </section>
 
@@ -128,9 +128,9 @@ export function Connections({ initial, returnTo, agentName, notifyEmail, notifyW
               return `Test sent to ${r.to} on WhatsApp.`;
             })}>{busy === "wa-test" ? "Sending…" : "Send me a test"}</button>
           </div>
-          {!c.whatsappReady && <p className="small">WhatsApp isn&apos;t switched on for Pulse yet. Your number is saved for when it is.</p>}
+          {!c.whatsappReady && <p className="small">WhatsApp isn&apos;t switched on for FinanceOps yet. Your number is saved for when it is.</p>}
           {c.whatsappReady && c.whatsappSandbox && (
-            <p className="small">Pulse is using WhatsApp&apos;s test number for now: from this phone, send your <b>join</b> code to <b>+1 415 523 8886</b> first. It lasts 3 days, and messages only arrive within 24 hours of your last message to that number.</p>
+            <p className="small">FinanceOps is using WhatsApp&apos;s test number for now: from this phone, send your <b>join</b> code to <b>+1 415 523 8886</b> first. It lasts 3 days, and messages only arrive within 24 hours of your last message to that number.</p>
           )}
         </form>
       </section>
@@ -143,7 +143,7 @@ const GoogleMark = () => (
     <rect x="3" y="4" width="26" height="25" rx="4" fill="#fff" stroke="#c7d1c7" strokeWidth="1.5" />
     <path d="M3 10h26" stroke="#c7d1c7" strokeWidth="1.5" />
     <path d="M10 2.5v4M22 2.5v4" stroke="#55655b" strokeWidth="1.75" strokeLinecap="round" />
-    <text x="16" y="24" textAnchor="middle" fontSize="11" fontWeight="700" fill="#24477a" fontFamily="Archivo, sans-serif">31</text>
+    <text x="16" y="24" textAnchor="middle" fontSize="11" fontWeight="700" fill="#4f46e5" fontFamily="system-ui, sans-serif">31</text>
   </svg>
 );
 
@@ -152,7 +152,7 @@ const OutlookMark = () => (
     <rect x="3" y="4" width="26" height="25" rx="4" fill="#fff" stroke="#c7d1c7" strokeWidth="1.5" />
     <path d="M3 10h26" stroke="#c7d1c7" strokeWidth="1.5" />
     <path d="M10 2.5v4M22 2.5v4" stroke="#55655b" strokeWidth="1.75" strokeLinecap="round" />
-    <rect x="9" y="14" width="14" height="11" rx="2" fill="#24477a" />
+    <rect x="9" y="14" width="14" height="11" rx="2" fill="#4f46e5" />
     <text x="16" y="23" textAnchor="middle" fontSize="9" fontWeight="800" fill="#fff" fontFamily="Archivo, sans-serif">O</text>
   </svg>
 );

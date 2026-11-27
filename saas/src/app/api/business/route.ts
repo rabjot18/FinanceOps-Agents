@@ -10,7 +10,7 @@ const STEPS = ["find", "type", "interview", "review", "connect", "voice", "live"
 // Partial profile edits from onboarding screens and settings. Only known top-level keys are accepted.
 export const PATCH = withBusiness(async (b, req) => {
   const body = (await req.json()) as { profile?: Partial<Profile>; step?: string };
-  const allowed: (keyof Profile)[] = ["name", "type", "website", "address", "phone", "timezone", "hours", "holidays", "callerNeeds", "catalog", "staff", "transfer", "notifyEmail", "notifyWhatsApp", "extra", "receptionist"];
+  const allowed: (keyof Profile)[] = ["name", "type", "website", "address", "phone", "timezone", "hours", "holidays", "callerNeeds", "catalog", "staff", "transfer", "notifyEmail", "notifyWhatsApp", "briefing", "autoInvoice", "extra", "receptionist"];
   const profile = { ...b.profile };
   for (const k of allowed) if (body.profile && k in body.profile) (profile as Record<string, unknown>)[k] = body.profile[k];
   if (typeof profile.notifyWhatsApp === "string" && profile.notifyWhatsApp.trim()) {
