@@ -4,6 +4,7 @@ import { analytics, RANGES, toRange, type Analytics } from "@/lib/analytics";
 import { fmtDur } from "@/lib/callview";
 import { PageHead, SyncButton } from "@/components/Dashboard";
 import { Tally } from "@/components/Desk";
+import { ReceptionistTabs } from "@/components/Sections";
 import type { Profile } from "@/lib/profile";
 
 // Analytics: how the receptionist is doing over a chosen range. Server-rendered HTML bars (no chart library),
@@ -182,7 +183,8 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/dashbo
 
   return (
     <div>
-      <PageHead title="Analytics" sub={a.total ? `${name} answered ${plural(a.total, "call")} in the ${RANGES[range].toLowerCase()}.` : `No calls in the ${RANGES[range].toLowerCase()} yet.`}>
+      <ReceptionistTabs active="/dashboard/analytics" />
+      <PageHead title="Stats" sub={a.total ? `${name} answered ${plural(a.total, "call")} in the ${RANGES[range].toLowerCase()}.` : `No calls in the ${RANGES[range].toLowerCase()} yet.`}>
         <SyncButton />
       </PageHead>
 
@@ -218,7 +220,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/dashbo
           </p>
         </section>
       )}
-      {a.urgent > 0 && <p className="small mt-4">{plural(a.urgent, "urgent call")} in this period. See them in <Link href="/dashboard/calls" className="underline underline-offset-2 text-[var(--pen)]">Needs you</Link>.</p>}
+      {a.urgent > 0 && <p className="small mt-4">{plural(a.urgent, "urgent call")} in this period. See them in <Link href="/dashboard/decisions?tab=calls" className="underline underline-offset-2 text-[var(--pen)]">My decisions</Link>.</p>}
     </div>
   );
 }

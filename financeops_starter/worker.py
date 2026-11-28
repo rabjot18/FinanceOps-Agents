@@ -219,6 +219,10 @@ def main():
                 except Exception:
                     log.exception("stripe sync failed; retrying later")
             log.info("round: %s", run_once(core, adapter, factory, briefing_factory, simulator))
+            if simulated:
+                import customer_sim
+                if customer_sim.auto_stop(core):
+                    log.info("demo month finished: clock paused")
         except Exception:
             if not args.loop:
                 raise

@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { businessFor } from "@/lib/auth";
 import { notifyCall } from "@/lib/notify";
 import { linkMoneyCall } from "@/lib/finance";
+import { afterCall } from "@/lib/after-call";
 import { recordRetellConfirmation } from "@/lib/retell-lines";
 import { retellVerified } from "@/lib/retellsig";
 import { whatsappTransfer } from "@/lib/whatsapp";
@@ -46,11 +47,12 @@ export async function POST(req: Request) {
     await whatsappTransfer(businessFor(biz.user_id), call, await gistOf(call.transcript));
   } else if (event === "call_analyzed" || event === "call_ended") {
     upsertCall(biz.id, call);
+    const b = businessFor(biz.user_id);
     if (event === "call_analyzed") {
-      const b = businessFor(biz.user_id);
       await linkMoneyCall(b.id, call.call_id, b.profile.receptionist.name);
       await notifyCall(b, call.call_id);
     }
+    await afterCall(b, call.call_id, { analysed: event === "call_analyzed" }); // Flow board + live demo
   }
   return new Response(null, { status: 204 });
 }

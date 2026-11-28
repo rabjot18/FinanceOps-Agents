@@ -22,10 +22,12 @@ simulated inbox and never changes money directly.
 """
 import json
 import logging
+import os
 import random
+import re
 from datetime import timedelta
 
-from core import FinanceCore, _at
+from core import Conflict, FinanceCore, _at
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 log = logging.getLogger("financeops.customer_sim")
@@ -57,12 +59,26 @@ PERSONAS = {
                              "goes to the owner."},
 }
 # Coverage first: the first customers get one of each, the rest are common types.
+# The live demo's customer ("show the whole flow"): never assigned by the generator, only by
+# start_walkthrough(). Looked up together with PERSONAS through LABELS.
+DEMO_PERSONAS = {
+    "walkthrough": {"label": "Live demo customer",
+                    "expected": "The Collections agent writes one reminder; the customer replies and "
+                                "pays in full by Stripe (test mode); the case closes."},
+}
+LABELS = {**PERSONAS, **DEMO_PERSONAS}
 _COVERAGE = ["forgetful", "disputer", "cash_strapped", "punctual", "claims_paid", "ghost",
              "injector"]
 _COMMON = ["punctual", "forgetful", "forgetful", "ghost", "cash_strapped"]
 
 
-def assign_personas(rng, count):
+# "Run a month" on the Flow board: four customers, one of each story worth showing, in a fixed order.
+SHOWCASE = ["forgetful", "cash_strapped", "claims_paid", "disputer"]
+
+
+def assign_personas(rng, count, showcase=False):
+    if showcase:
+        return [SHOWCASE[i % len(SHOWCASE)] for i in range(count)]
     order = _COVERAGE[:]
     rng.shuffle(order)
     return [order[i] if i < len(order) else rng.choice(_COMMON) for i in range(count)]
@@ -80,6 +96,11 @@ def decide(persona, answered, kind, outstanding_cents, rng):
              "promise_days": None}
     full = outstanding_cents
     if outstanding_cents <= 0:
+        return quiet
+    if persona == "walkthrough":
+        # The live demo: answers the first message straight away and pays it all, now.
+        if answered == 0:
+            return {**quiet, "intent": "apologize_and_pay", "reply": True, "pay": [(0, full)]}
         return quiet
     if persona == "punctual":
         return {**quiet, "intent": "already_paying", "reply": True, "pay": [(1, full)]}
@@ -180,7 +201,7 @@ def write_reply(core, client, persona, intent, message, facts):
     import os
     model = os.environ.get(MODEL_ENV, DEFAULT_MODEL)
     brief = _INTENT_BRIEF[intent].format(**facts)
-    prompt = (f"Your persona: {PERSONAS[persona]['label']}. Your first name: {facts['who']}.\n"
+    prompt = (f"Your persona: {LABELS[persona]['label']}. Your first name: {facts['who']}.\n"
               f"Brief for this reply: {brief}\n\n"
               f"The message you received:\nSubject: {message['subject']}\n\n{message['body']}")
     try:
@@ -242,7 +263,9 @@ def _react_one(core, client, row):
     facts = {"inv": invoice_id, "who": profile["first_name"],
              "amt": _cad(invoice["outstanding_cents"]),
              "date": (now + timedelta(days=plan["promise_days"] or 0)).date().isoformat()}
-    reply_at = now + timedelta(hours=rng.randint(3, 20))
+    live_demo = persona == "walkthrough"
+    # The live demo customer answers at once: the clock stays paused after the first reminder day.
+    reply_at = now if live_demo else now + timedelta(hours=rng.randint(3, 20))
     written_by = None
     if plan["reply"]:
         text, written_by = write_reply(core, client, persona, plan["intent"],
@@ -257,6 +280,9 @@ def _react_one(core, client, row):
                             at=(reply_at + timedelta(minutes=1)).isoformat())
     for i, (days, cents) in enumerate(plan["pay"]):
         if cents <= 0:
+            continue
+        if live_demo:
+            _pay_live_demo(core, invoice_id, cents, invoice["currency"], action_id, i + 1, reply_at)
             continue
         core.schedule_event("settlement_received", {
             "settlement_id": f"{invoice_id}-pay-{answered + 1}-{i + 1}", "invoice_id": invoice_id,
@@ -274,6 +300,101 @@ def _react_one(core, client, row):
                        f"Simulated customer for {invoice_id} read the message and {what}",
                        case_id=FinanceCore.case_id(invoice_id), ref=action_id)
     return {"action": action_id, **detail}
+
+
+# --- the live demo ("show the whole flow") ---------------------------------
+
+def _pay_live_demo(core, invoice_id, cents, currency, action_id, n, at):
+    """The live demo customer pays. With a Stripe TEST key this is a real test-mode charge (the 4242 test
+    card, made through Stripe's API, visible in the Stripe test dashboard) recorded as a Stripe payment.
+    Without one it is a plain simulated payment. Either way it is labelled synthetic."""
+    key = os.environ.get("STRIPE_API_KEY")
+    if key:
+        try:
+            from stripe_connector import StripeClient
+            intent = StripeClient(key).request("POST", "/payment_intents", {
+                "amount": cents, "currency": currency.lower(), "payment_method": "pm_card_visa",
+                "confirm": "true",
+                "automatic_payment_methods": {"enabled": "true", "allow_redirects": "never"},
+                "description": f"FinanceOps live demo: simulated customer pays {invoice_id}",
+                "metadata": {"invoice_id": invoice_id, "financeops_demo": "live"},
+            }, idempotency_key=f"financeops-demo-{action_id}-{n}")
+            if intent.get("status") == "succeeded":
+                core.schedule_event("settlement_received", {
+                    "settlement_id": f"stripe-{intent['id']}", "invoice_id": invoice_id,
+                    "amount_cents": int(intent["amount"]), "currency": str(intent["currency"]).upper(),
+                }, "stripe", intent["id"], at=at.isoformat(), synthetic=True)
+                return
+            log.warning("demo Stripe payment for %s ended as %s", invoice_id, intent.get("status"))
+        except Exception as exc:
+            log.warning("demo Stripe payment for %s failed, paying without Stripe: %s", invoice_id, exc)
+    core.schedule_event("settlement_received", {
+        "settlement_id": f"{invoice_id}-pay-demo-{n}", "invoice_id": invoice_id,
+        "amount_cents": cents, "currency": currency}, "generator", f"sim:{action_id}:pay{n}",
+        at=at.isoformat())
+
+
+def start_walkthrough(core, invoice_id, first_name=None):
+    """Live demo: turn a just-raised invoice into a demo customer and jump the SIMULATED clock to its
+    first reminder day. The worker does the rest in real time: the Collections agent writes the
+    reminder, it goes out under the policy, the customer replies and pays, the payment is verified
+    and the case closes. The clock is left paused, so nothing else moves on its own."""
+    invoice = core.invoice(invoice_id)  # NotFound -> 404
+    if invoice["outstanding_cents"] <= 0 or invoice["disputed"]:
+        raise Conflict("Only an unpaid, undisputed invoice can run the live demo")
+    if not invoice.get("due_at"):
+        raise Conflict("The invoice has no due date")
+    name = re.sub(r"\s*\(synthetic\)\s*$", "", invoice["customer"]).strip()
+    first = (first_name or name.split(" ")[0] or "there").strip()[:40]
+    if not core.contact_on_file(invoice_id):
+        slug = re.sub(r"[^a-z0-9]+", ".", name.lower()).strip(".") or "customer"
+        core.set_contact(invoice_id, f"{slug[:40]}.demo@example.com")
+    with core.transaction():
+        core.db.execute(
+            "INSERT OR IGNORE INTO sim_customers(invoice_id, seed, persona, profile, created_at) "
+            "VALUES(?,?,?,?,?)",
+            (invoice_id, 0, "walkthrough", json.dumps({"first_name": first, "name": name}),
+             core.clock()))
+    core.set_playback("pause")
+    policy = core.policy() or {}
+    first_day = min(policy.get("cadence_days") or [3])
+    now = _at(core.clock())
+    target = _at(invoice["due_at"]) + timedelta(days=first_day, minutes=1)
+    jumped = 0
+    if target > now:
+        jumped = int((target - now).total_seconds()) + 1
+        core.advance_simulated_time(jumped)
+    with core.transaction():
+        core._activity("customer_simulated", "simulator",
+                       f"Live demo: {name}'s invoice {invoice_id} jumped to day {first_day} after the "
+                       "due date; the Collections agent takes it from here",
+                       case_id=FinanceCore.case_id(invoice_id), ref=f"walkthrough:{invoice_id}")
+    return {"invoice_id": invoice_id, "persona": "walkthrough", "first_reminder_day": first_day,
+            "jumped_hours": round(jumped / 3600, 1), "clock": core.clock(), "simulated": True}
+
+
+def auto_stop(core):
+    """A playing demo month pauses itself once every customer of the latest run is settled: the case is
+    closed, or it is waiting on the owner. Returns True when it paused the clock."""
+    if not core.clock_status()["playing"]:
+        return False
+    row = core.db.execute("SELECT seed FROM sim_customers WHERE persona != 'walkthrough' "
+                          "ORDER BY rowid DESC LIMIT 1").fetchone()
+    if row is None:
+        return False
+    wanted = {r[0] for r in core.db.execute(
+        "SELECT invoice_id FROM sim_customers WHERE seed=? AND persona != 'walkthrough'", (row["seed"],))}
+    cases = {c["invoice_id"]: c for c in core.flow()["cases"] if c["invoice_id"] in wanted}
+    if len(cases) < len(wanted):
+        return False  # some invoices are not issued yet
+    if not all(c["stage"] == "closed_verified" or c["needs_owner"] for c in cases.values()):
+        return False
+    core.set_playback("pause")
+    with core.transaction():
+        core._activity("customer_simulated", "simulator",
+                       f"Demo month finished: all {len(cases)} customers are paid or waiting on you, "
+                       "so the clock is paused", ref=f"auto-stop:{row['seed']}")
+    return True
 
 
 # --- results for the Outcomes page ----------------------------------------
@@ -335,7 +456,7 @@ def results(core, flow_cases):
         parts.append("paid in full" if resolved else
                      f"{_cad(invoice['outstanding_cents'])} outstanding")
         out.append({"case_id": case_id, "invoice_id": invoice_id, "customer": invoice["customer"],
-                    "persona": PERSONAS[persona]["label"], "expected": PERSONAS[persona]["expected"],
+                    "persona": LABELS[persona]["label"], "expected": LABELS[persona]["expected"],
                     "stage": flow["stage"], "outcome": "; ".join(parts), "correct": correct})
     return out
 

@@ -1,0 +1,13 @@
+{
+  "id": "financeops-cbc-finale",
+  "title": "FinanceOps · CBC 2026 Grand Finale",
+  "footer": "FinanceOps · CBC 2026 Grand Finale",
+  "brand": "FinanceOps",
+  "sectionLabel": "Part",
+  "sections": [
+    { "n": 1, "title": "Problem & user insight", "short": "Problem", "topics": "Two leaks: unanswered calls and late payments" },
+    { "n": 2, "title": "Solution & agentic design", "short": "Solution", "topics": "One loop, three agents, a policy gate in code" },
+    { "n": 3, "title": "Live MVP demo", "short": "Live demo", "topics": "Maple Comfort: call to paid" },
+    { "n": 4, "title": "Value, Responsible AI & path", "short": "Value & path", "topics": "Since the MVP, trust, business model" }
+  ]
+}

@@ -99,7 +99,7 @@ export function TodayDesk({ rows, calls, waiting, counts, agentName, timezone, d
           <section>
             <div className="flex items-baseline justify-between pb-2 border-b border-[var(--rule-strong)]">
               <h2 className="h2">Needs you</h2>
-              <Link href="/dashboard/calls" className="text-sm font-semibold text-[var(--pen)]">See all</Link>
+              <Link href="/dashboard/decisions?tab=calls" className="text-sm font-semibold text-[var(--pen)]">See all</Link>
             </div>
             {open_.length || waiting.length ? (
               <ul className="ruled">

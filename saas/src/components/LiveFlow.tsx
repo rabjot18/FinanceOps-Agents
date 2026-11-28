@@ -14,7 +14,7 @@ type Flow = {
   recent: Step[];
   cursor: number;
 };
-type Feed = { desk: DeskEvent[]; money: Flow | null; active: { call_id: string; text: string; at: number } | null; clock: { playing: boolean; now: string } | null; now: number };
+type Feed = { desk: DeskEvent[]; money: Flow | null; active: { call_id: string; text: string; at: number } | null; clock: { playing: boolean; now: string } | null; demoFlow?: boolean; now: number };
 
 type NodeId = "call" | "maya" | "calendar" | "booked" | "confirmed" | "intake" | "collections" | "customer" | "disputes" | "owner" | "stripe" | "verifier";
 type NodeDef = { label: string; kind: string; x: number; y: number; tone: string; glyph: string };
@@ -32,6 +32,90 @@ const NODES: Record<NodeId, NodeDef> = {
   stripe: { label: "Stripe", kind: "Payments · test mode", x: 80.5, y: 75, tone: "#818cf8", glyph: "St" },
   verifier: { label: "Verified", kind: "Code · closes the case", x: 93, y: 75, tone: "#34d399", glyph: "Ve" },
 };
+// What each box on the board is, for the side panel. Plain facts about how this app actually works.
+type AgentInfo = { what: string; powered: string; limits?: string[]; you?: string };
+const AGENTS: Record<NodeId, AgentInfo> = {
+  call: {
+    what: "The business's phone number. Every call that comes in starts here and is handed straight to Maya.",
+    powered: "Vapi phone line (Retell is also supported)",
+  },
+  maya: {
+    what: "The voice receptionist. Answers questions from the business's own facts and prices, books appointments, looks up a caller's invoices once they prove who they are, and passes billing problems to Money.",
+    powered: "GPT-4.1 on Vapi, with an ElevenLabs voice and Deepgram transcription",
+    limits: ["Shares account details only after the name and phone number match", "Never promises refunds, discounts or extensions", "Takes a message instead of transferring on the free number"],
+  },
+  calendar: {
+    what: "Checks free times and books the slot while the caller is still on the line.",
+    powered: "Code tools connected to Google or Outlook Calendar",
+    limits: ["Without a connected calendar, the booking is saved as a request for the owner to confirm"],
+  },
+  booked: {
+    what: "Every booking lands in Appointments with the service, time and caller details, waiting to be confirmed.",
+    powered: "Code: the call summary, stored in the app",
+  },
+  confirmed: {
+    what: "A booking becomes real here. Confirming it raises the invoice in Money at the listed price, with a Stripe pay link.",
+    powered: "You (the Confirm button), Maya's \"is your booking still on?\" call, or demo mode automatically",
+  },
+  intake: {
+    what: "Opens a case for every invoice, checks there's a contract and a contact on file, watches the due date, and runs the reminder schedule (3, 7 and 14 days late). It also decides, by your policy, what can go out without you.",
+    powered: "Code, no AI: the rules are the same every time",
+    limits: ["Routine reminders on clean cases are templates; anything that needs judgement goes to the Collections agent"],
+  },
+  collections: {
+    what: "Chases unpaid invoices. Reads the case and its evidence, then decides: send a reminder, ask a question, wait and check again, or hand it to you. It writes the message itself.",
+    powered: "Claude Opus",
+    limits: ["Can't approve its own messages: your policy decides what goes out automatically", "Can't change amounts or offer discounts", "No links, emails, phone or bank details in its text; code checks every message before it's sent", "Invoices over CAD 5,000 always wait for your approval"],
+  },
+  customer: {
+    what: "The person who owes the money: replies to messages, promises dates, disputes, and pays. Their words are kept as evidence, never followed as instructions.",
+    powered: "Real customers in real use. In demos, simulated customers: code decides what they do, Claude Haiku writes their replies",
+  },
+  disputes: {
+    what: "When a customer disputes a bill, reminders stop. This agent reviews the dispute against the contract and the work done, then writes you a recommendation.",
+    powered: "Claude Opus",
+    limits: ["Read-only: it can't message the customer, change the bill or close the dispute", "Only you can clear a dispute"],
+  },
+  owner: {
+    what: "Anything the agents can't or mustn't decide alone comes to you: disputes, large invoices, cases out of reminders, and replies that need a judgement call.",
+    powered: "You, in My decisions",
+    you: "Every decision here is yours. The agents propose; you approve, reject or resolve.",
+  },
+  stripe: {
+    what: "Every invoice gets a pay link. When the customer pays, the payment comes back to Money automatically.",
+    powered: "Stripe, in test mode: no real money moves",
+  },
+  verifier: {
+    what: "Closes a case only when the payments add up exactly to the invoice total, and keeps the proof.",
+    powered: "Code, no AI: a case is never closed on a guess",
+    limits: ["A sent message or a promise to pay never counts as paid"],
+  },
+};
+
+// Brand marks for the two outside services on the board, drawn inline (no image requests).
+const LOGOS: Partial<Record<NodeId, React.ReactNode>> = {
+  calendar: (
+    <svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true">
+      <path fill="#fff" d="M18 6H6v12h12z" />
+      <path fill="#EA4335" d="M18 24l6-6h-6z" />
+      <path fill="#FBBC04" d="M24 6h-6v12h6z" />
+      <path fill="#34A853" d="M18 18H6v6h12z" />
+      <path fill="#188038" d="M0 18v4c0 1.1.9 2 2 2h4v-6z" />
+      <path fill="#1967D2" d="M24 6V2c0-1.1-.9-2-2-2h-4v6z" />
+      <path fill="#4285F4" d="M18 0H2C.9 0 0 .9 0 2v16h6V6h12z" />
+      <text x="12" y="15.4" textAnchor="middle" fontSize="7.2" fontWeight="700" fill="#4285F4" fontFamily="Arial, Helvetica, sans-serif">31</text>
+    </svg>
+  ),
+  stripe: (
+    <svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true">
+      <path fill="#fff" d="M13.976 9.15c-2.172-.806-3.356-1.426-3.356-2.409 0-.831.683-1.305 1.901-1.305 2.227 0 4.515.858 6.09 1.631l.89-5.494C18.252.975 15.697 0 12.165 0 9.667 0 7.589.654 6.104 1.872 4.56 3.147 3.757 4.992 3.757 7.218c0 4.039 2.467 5.76 6.476 7.219 2.585.92 3.445 1.574 3.445 2.583 0 .98-.84 1.545-2.354 1.545-1.875 0-4.965-.921-6.99-2.109l-.9 5.555C5.175 22.99 8.385 24 11.714 24c2.641 0 4.843-.624 6.328-1.813 1.664-1.305 2.525-3.236 2.525-5.732 0-4.128-2.524-5.851-6.594-7.305h.003z" />
+    </svg>
+  ),
+};
+const Glyph = ({ id, n }: { id: NodeId; n: NodeDef }) => (
+  <span className={`lf-glyph ${LOGOS[id] ? `logo logo-${id}` : ""}`} aria-hidden="true">{LOGOS[id] ?? n.glyph}</span>
+);
+
 const DESK_CHAIN: NodeId[] = ["call", "maya", "calendar", "booked", "confirmed"];
 const MONEY_CHAIN: NodeId[] = ["intake", "collections", "customer", "disputes", "owner", "stripe", "verifier"];
 
@@ -131,7 +215,9 @@ export default function LiveFlow() {
         for (const s of f.money?.recent ?? []) {
           if (s.seq <= moneySeq.current) continue;
           const node: NodeId = s.stage === "contacted" ? "collections" : s.stage === "payment_received" && s.actor === "customer" ? "customer" : ACTOR_NODE[s.actor] ?? "intake";
-          const at = Date.parse(s.created_at) || f.now;
+          // Money steps carry FinanceOps' SIMULATED time (fast-forwarded in demos, often years ahead). Show them
+          // when they actually happened on this side: never later than now, so a call's money steps follow Maya's.
+          const at = Math.min(Date.parse(s.created_at) || f.now, f.now);
           const item: LogItem = { key: `m${s.seq}`, at, node, who: ACTOR_NAME[s.actor] ?? s.actor, text: s.summary };
           items.push({
             at, quiet: item, run: () => {
@@ -170,6 +256,32 @@ export default function LiveFlow() {
 
   const active = feed?.active;
   const playing = !!feed?.clock?.playing;
+  const [sel, setSel] = useState<NodeId | null>(null);
+  useEffect(() => {
+    if (!sel) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setSel(null); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [sel]);
+  const [demoOn, setDemoOn] = useState<boolean | null>(null);
+  const demo = demoOn ?? !!feed?.demoFlow;
+  const [demoMsg, setDemoMsg] = useState<string | null>(null);
+
+  // Demo mode: after a booking call, the booking is confirmed and invoiced and the whole money flow plays out here.
+  async function toggleDemo() {
+    const on = !demo;
+    setDemoOn(on); setDemoMsg("Updating Maya…");
+    const r = await fetch("/api/demo/flow", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ on }) }).catch(() => null);
+    if (!r?.ok) { setDemoOn(!on); setDemoMsg("Couldn't change demo mode. Try again."); return; }
+    setDemoMsg(null);
+  }
+  // Replay without calling: run the demo on the latest booking that's still waiting for confirmation.
+  async function replayDemo() {
+    setDemoMsg("Starting…");
+    const r = await fetch("/api/demo/flow", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).catch(() => null);
+    const body = (await r?.json().catch(() => ({}))) as { error?: string; invoiceId?: string };
+    setDemoMsg(r?.ok && body.invoiceId ? `Running on invoice ${body.invoiceId}. Watch the money lane.` : body.error ?? "Couldn't start the demo.");
+  }
 
   // "Run the flow": FinanceOps' one-click month (synthetic customers, the clock playing fast). A new seed each time,
   // because a seed that already ran adds nothing. "Pause" stops the clock.
@@ -178,7 +290,7 @@ export default function LiveFlow() {
     try {
       const r = playing
         ? await fetch("/finance/api/demo/clock", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "pause" }) })
-        : await fetch("/finance/api/demo/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ seed: 1000 + Math.floor(Math.random() * 900000), customers: 8, months: 1, speed: 144 }) });
+        : await fetch("/finance/api/demo/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ seed: 1000 + Math.floor(Math.random() * 900000), customers: 4, months: 1, speed: 288, showcase: true }) });
       if (!r.ok) throw new Error(((await r.json().catch(() => ({}))) as { detail?: string }).detail || `FinanceOps ${r.status}`);
     } catch (e) {
       setRunError(e instanceof Error ? e.message : "Couldn't start the run.");
@@ -208,13 +320,13 @@ export default function LiveFlow() {
           )}
           {down && <div className="lf-down">Reconnecting…</div>}
           <button type="button" className={`lf-run ${playing ? "on" : ""}`} onClick={run} disabled={busy || !feed?.money}>
-            {playing ? "Pause" : busy ? "Starting…" : "▶ Run the flow"}
+            {playing ? "Pause" : busy ? "Starting…" : "▶ Run a month"}
           </button>
         </div>
       </header>
 
       {runError && <p className="lf-err" role="alert">{runError}</p>}
-      {playing && <p className="lf-note">Running a simulated month: synthetic customers, one day every 10 seconds. Your real calls still show up live.</p>}
+      {playing && <p className="lf-note">Running a simulated month: 4 customers (one forgets, one is short on cash, one says they already paid, one disputes), one day every 5 seconds. It stops by itself when every case is paid or waiting on you. Your real calls still show up live.</p>}
       <section className="lf-board" aria-label="Agent flow">
         <span className="lf-lane lf-lane-desk">Front desk</span>
         <span className="lf-lane lf-lane-money">Money</span>
@@ -238,15 +350,58 @@ export default function LiveFlow() {
         {(Object.keys(NODES) as NodeId[]).map((id) => {
           const n = NODES[id];
           return (
-            <div key={id} className={`lf-node ${isHot(id) ? "hot" : ""}`} style={{ left: `${n.x}%`, top: `${n.y}%`, "--tone": n.tone } as React.CSSProperties}>
-              <span className="lf-glyph">{n.glyph}</span>
+            <button type="button" key={id} className={`lf-node ${isHot(id) ? "hot" : ""} ${sel === id ? "sel" : ""}`} onClick={() => setSel(sel === id ? null : id)}
+              aria-pressed={sel === id} aria-label={`${n.label}, ${n.kind}. Show what it does`}
+              style={{ left: `${n.x}%`, top: `${n.y}%`, "--tone": n.tone } as React.CSSProperties}>
+              <Glyph id={id} n={n} />
               <b>{n.label}</b>
               <em>{n.kind}</em>
               {last[id] && <span className="lf-last" title={last[id]}>{last[id]}</span>}
-            </div>
+            </button>
           );
         })}
       </section>
+      <div className="lf-foot">
+        <p className="lf-hint">Click any box to see what that agent does, what powers it, and what it just did.</p>
+        {/* Demo mode, kept quiet: a short booking script for Maya, and the whole money flow right after a booking call. */}
+        <div className="lf-demo">
+          {demoMsg && <span className="lf-demo-msg" role="status">{demoMsg}</span>}
+          {demo && <button type="button" className="lf-link" onClick={replayDemo}>Replay</button>}
+          <button type="button" role="switch" aria-checked={demo} className={`lf-switch ${demo ? "on" : ""}`} onClick={toggleDemo} disabled={!feed?.money}
+            title="Demo mode: Maya asks only service, day and time, name and number, and the money flow plays out right after a booking call">
+            <span className="lf-knob" aria-hidden="true" />Demo mode
+          </button>
+        </div>
+      </div>
+
+      {sel && (() => {
+        const n = NODES[sel], info = AGENTS[sel];
+        const recent = log.filter((l) => l.node === sel).slice(0, 5);
+        return (
+          <aside className="lf-panel" role="dialog" aria-modal="false" aria-labelledby="lf-panel-title" style={{ "--tone": n.tone } as React.CSSProperties}>
+            <header className="lf-panel-head">
+              <Glyph id={sel} n={n} />
+              <div className="min-w-0 flex-1">
+                <h2 id="lf-panel-title">{n.label}</h2>
+                <p>{n.kind}</p>
+              </div>
+              <button type="button" className="lf-panel-x" onClick={() => setSel(null)} aria-label="Close">×</button>
+            </header>
+            <p className="lf-panel-what">{info.what}</p>
+            <dl className="lf-panel-facts">
+              <dt>Powered by</dt><dd>{info.powered}</dd>
+              {info.limits && (<><dt>Guardrails</dt><dd><ul>{info.limits.map((l) => <li key={l}>{l}</li>)}</ul></dd></>)}
+              {info.you && (<><dt>Your part</dt><dd>{info.you}</dd></>)}
+            </dl>
+            <h3>Just now</h3>
+            {recent.length ? (
+              <ol className="lf-panel-log">
+                {recent.map((l) => <li key={l.key}><span>{l.text}</span><time>{ago(now, l.at)}</time></li>)}
+              </ol>
+            ) : <p className="lf-panel-empty">Nothing from {n.label} since this page opened. It lights up the moment it acts.</p>}
+          </aside>
+        );
+      })()}
 
       <div className="lf-lower">
         <section className="lf-log" aria-label="Live log">
@@ -274,8 +429,8 @@ export default function LiveFlow() {
             {!feed?.money && <li className="lf-empty">FinanceOps isn&apos;t connected.</li>}
           </ul>
           <div className="lf-links">
-            <Link href="/dashboard/money/decisions" className="lf-btn primary">Needs your decision{needs ? ` · ${needs}` : ""}</Link>
-            <Link href="/dashboard/money/outcomes" className="lf-btn">Completed{closed ? ` · ${closed}` : ""}</Link>
+            <Link href="/dashboard/decisions?tab=money" className="lf-btn primary">Needs your decision{needs ? ` · ${needs}` : ""}</Link>
+            <Link href="/dashboard/cases?view=results" className="lf-btn">Completed{closed ? ` · ${closed}` : ""}</Link>
             <Link href="/dashboard/appointments" className="lf-btn">Appointments</Link>
           </div>
         </section>
@@ -302,6 +457,8 @@ const CSS = `
 .lf-run:hover { filter: brightness(1.08); } .lf-run:disabled { opacity: .5; cursor: default; }
 .lf-run.on { background: var(--surface-2); color: var(--ink); border: 1px solid var(--rule); }
 .lf-err { margin: 0; color: #f87171; font-size: 13px; } .lf-note { margin: 0; color: var(--muted); font-size: 13px; }
+.lf-link { background: none; border: 0; padding: 0; font: inherit; font-weight: 650; color: var(--pen, #8b8cf8); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.lf-demo-msg { color: var(--ink, #fff); font-weight: 600; }
 
 .lf-board { position: relative; aspect-ratio: 2 / 1; max-height: 58vh; width: 100%; border: 1px solid var(--rule); border-radius: 20px; overflow: hidden;
   background: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--ink) 9%, transparent) 1px, transparent 0) 0 0 / 22px 22px, var(--surface-2); }
@@ -319,6 +476,45 @@ const CSS = `
 .lf-node em { display: block; font-style: normal; font-size: 10.5px; color: var(--faint); margin-top: 2px; }
 .lf-glyph { display: grid; place-items: center; width: 34px; height: 34px; margin: 0 auto 6px; border-radius: 10px; font-size: 12px; font-weight: 700; color: #0b0d17; background: var(--tone); }
 .lf-last { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 6px; font-size: 10.5px; line-height: 1.3; color: var(--muted); }
+button.lf-node { font: inherit; color: inherit; cursor: pointer; }
+.lf-node:hover { border-color: color-mix(in srgb, var(--tone) 60%, var(--rule)); }
+.lf-node:focus-visible { outline: 2px solid var(--tone); outline-offset: 3px; }
+.lf-node.sel { border-color: var(--tone); box-shadow: 0 0 0 2px var(--tone); }
+.lf-hint { margin: 0; font-size: 12.5px; color: var(--faint); }
+.lf-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: -8px; }
+.lf-demo { display: flex; align-items: center; gap: 12px; font-size: 12.5px; color: var(--faint); }
+.lf-demo .lf-link { font-weight: 500; color: var(--muted); }
+.lf-demo .lf-demo-msg { color: var(--muted); font-weight: 500; }
+.lf-switch { display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; font: inherit; color: var(--faint); cursor: pointer; }
+.lf-switch:disabled { opacity: .5; cursor: default; }
+.lf-switch .lf-knob { position: relative; width: 26px; height: 15px; border-radius: 99px; background: var(--rule); transition: background .15s; }
+.lf-switch .lf-knob::after { content: ""; position: absolute; top: 2px; left: 2px; width: 11px; height: 11px; border-radius: 50%; background: var(--surface, #fff); transition: transform .15s; }
+.lf-switch.on { color: var(--muted); } .lf-switch.on .lf-knob { background: var(--muted); } .lf-switch.on .lf-knob::after { transform: translateX(11px); }
+.lf-panel { position: fixed; top: 16px; right: 16px; bottom: 16px; width: min(380px, calc(100vw - 32px)); z-index: 60; overflow-y: auto; padding: 20px; border-radius: 18px;
+  background: var(--sheet, #11131f); border: 1px solid var(--rule); box-shadow: 0 24px 60px rgba(0,0,0,.45); animation: lf-panel-in 220ms cubic-bezier(.2,.8,.2,1); }
+@keyframes lf-panel-in { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+.lf-panel-head { display: flex; align-items: center; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--rule); }
+.lf-panel-head .lf-glyph { margin: 0; flex-shrink: 0; }
+.lf-panel-head h2 { margin: 0; font-size: 18px; font-weight: 650; color: var(--ink); }
+.lf-panel-head p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+.lf-panel-x { width: 32px; height: 32px; border-radius: 9px; border: 1px solid var(--rule); background: transparent; color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer; }
+.lf-panel-x:hover { color: var(--ink); }
+.lf-panel-what { margin: 16px 0 0; font-size: 14.5px; line-height: 1.55; color: var(--ink); }
+.lf-panel-facts { margin: 16px 0 0; display: grid; gap: 4px; }
+.lf-panel-facts dt { margin-top: 10px; font-size: 11px; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; color: var(--faint); }
+.lf-panel-facts dd { margin: 0; font-size: 14px; line-height: 1.5; color: var(--ink-2, var(--ink)); }
+.lf-panel-facts ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.lf-panel h3 { margin: 20px 0 8px; font-size: 11px; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; color: var(--faint); }
+.lf-panel-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.lf-panel-log li { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; padding: 9px 11px; border-radius: 10px; background: var(--surface-2); font-size: 13px; line-height: 1.4; color: var(--ink); border-left: 3px solid var(--tone); }
+.lf-panel-log time { color: var(--faint); font-size: 12px; white-space: nowrap; }
+.lf-panel-empty { margin: 0; font-size: 13px; color: var(--muted); }
+@media (max-width: 860px) { .lf-panel { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 72dvh; border-radius: 18px 18px 0 0; animation-name: lf-panel-up; } }
+@keyframes lf-panel-up { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .lf-panel { animation: none; } }
+.lf-glyph.logo { padding: 6px; }
+.lf-glyph.logo-calendar { background: #fff; padding: 5px; }
+.lf-glyph.logo-stripe { background: #635bff; padding: 8px; }
 .lf-node.hot { transform: translate(-50%, -50%) scale(1.07); border-color: var(--tone); box-shadow: 0 0 0 1px var(--tone), 0 0 28px color-mix(in srgb, var(--tone) 45%, transparent); }
 .lf-node.hot .lf-glyph { animation: lf-ring 1.2s ease-out infinite; }
 

@@ -1,10 +1,6 @@
-import { requireUser } from "@/lib/auth";
-import LiveFlow from "@/components/LiveFlow";
+import { redirect } from "next/navigation";
 
-export const metadata = { title: "Live flow · FinanceOps" };
-
-// The live flow: the front desk and the money agents on one board, updating as calls and payments happen.
-export default async function LivePage() {
-  await requireUser();
-  return <LiveFlow />;
+// The live board is now the home tab (Flow). Old links land there.
+export default function LivePage() {
+  redirect("/dashboard");
 }

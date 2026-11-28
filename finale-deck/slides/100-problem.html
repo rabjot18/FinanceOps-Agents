@@ -1,0 +1,122 @@
+<!-- Problem & user insight. Showpiece: a money pipe Call → Job → Invoice → Paid.
+     Step 1: the front-door leak; 27% of dots fall out (to scale with the Invoca figure).
+     Step 2: the back-office leak; dots crawl through Invoice → Paid (paid late).
+     Step 3: the insight; what callers say never reaches the invoice. -->
+<section class="slide" data-id="problem" data-title="Problem & user insight" data-min="0.85" data-steps="3">
+  <canvas class="fill pb-cv"></canvas>
+  <div class="kicker">Problem · Sam, owner of Maple Comfort Heating &amp; Plumbing</div>
+  <h2>Money <em>leaks</em> at both ends of every job</h2>
+
+  <div class="pb-node" style="left:170px">Call</div>
+  <div class="pb-node" style="left:650px">Job done</div>
+  <div class="pb-node" style="left:1130px">Invoice</div>
+  <div class="pb-node pb-paid" style="left:1610px">Paid</div>
+  <div class="pb-tag pb-tag1" data-step="1" data-anim="pop">Missed call</div>
+  <div class="pb-tag pb-tag2" data-step="2" data-anim="pop">Paid late</div>
+
+  <div class="card copper pb-stat pb-s1" data-step="1" data-anim="up">
+    <div class="label">Leak 1 · the front door</div>
+    <div class="pb-num"><b class="pb-n1">27</b>%</div>
+    <p>of calls to home-services businesses <strong>go unanswered.</strong> Most callers ring a competitor instead.</p>
+    <div class="pb-src">Invoca, 2024</div>
+  </div>
+  <div class="card copper pb-stat pb-s2" data-step="2" data-anim="up">
+    <div class="label">Leak 2 · the back office</div>
+    <div class="pb-num"><b class="pb-n2">11.3</b> days late</div>
+    <p>is the average delay before Canadian small businesses get paid. <strong>29 days</strong> from invoice to cash.</p>
+    <div class="pb-src">Xero Small Business Insights, Canada, June 2026 quarter</div>
+  </div>
+
+  <div class="callout pb-take" data-step="3" data-anim="up">
+    <span class="pb-q">"I'll pay Friday"</span><span class="pb-q">"I already paid"</span><span class="pb-q">"That charge is wrong"</span>
+    <span>On the phone, <b>never on the invoice.</b></span>
+  </div>
+
+  <aside class="notes">
+    <p><b>Step 0:</b> "Meet Sam. He owns Maple Comfort Heating and Plumbing. Every job is a pipe: call, work, invoice, paid."</p>
+    <p><b>Step 1:</b> "Leak one: about a quarter of calls to home-services businesses go unanswered. Sam's under a sink; the caller rings the next plumber."</p>
+    <p><b>Step 2:</b> "Leak two: Canadian small businesses get paid over eleven days late. Almost a month from invoice to cash."</p>
+    <p><b>Step 3:</b> "And they're connected. Customers tell Sam on the phone 'I'll pay Friday', 'I already paid', 'that's wrong'. None of it reaches the invoice. Sam isn't bad at business. He's one person doing three jobs."</p>
+    <p class="ask"><b>If someone asks:</b> Primary user: owner-operators of trades, salons and clinics with 2 to 10 people, who do the work and all the admin. The 27% is Invoca's 2024 home-services research. Invoca's newer 2026 benchmarks suggest even fewer calls reach a person, so 27% is conservative. The pipe's falling dots are to scale: 27 in every 100 drop out. Maple Comfort and Sam are our synthetic test business, not a real customer. Primary user: owner-operators of trades, salons and clinics with 2 to 10 people.</p>
+    <p class="tiny">Sources: Invoca, "See how much missed sales calls cost home services businesses" (May 2024), invoca.com/blog/how-much-missed-sales-calls-cost-home-services-businesses. Xero Small Business Insights, Canada, June 2026 quarter: late payments 11.3 days, time to be paid 29.0 days (xero.com/media-releases/canada-xsbi-june-quarter). Both checked 2026-11-27.</p>
+  </aside>
+</section>
+
+<style>
+[data-id="problem"] .pb-cv{z-index:0}
+[data-id="problem"] .pb-node{position:absolute;top:387px;width:140px;height:66px;margin-left:0;display:grid;place-items:center;
+  background:var(--bg-2);border:2px solid rgba(63,193,184,.55);border-radius:18px;font-family:var(--display);font-size:26px;font-weight:600;z-index:2}
+[data-id="problem"] .pb-node.pb-paid{border-color:var(--c3);color:var(--c3)}
+[data-id="problem"] .pb-tag{position:absolute;top:312px;font-family:var(--display);font-size:24px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;
+  color:var(--copper-hi);padding:6px 16px;border:1.5px solid rgba(232,155,98,.6);border-radius:999px;background:rgba(232,155,98,.08);transform:translateX(-50%)}
+[data-id="problem"] .pb-tag1{left:480px}
+[data-id="problem"] .pb-tag2{left:1440px}
+[data-id="problem"] .pb-stat{position:absolute;top:555px;width:760px;padding:24px 36px 22px;transition:opacity .5s var(--ease)}
+[data-id="problem"] .pb-s1{left:140px}
+[data-id="problem"] .pb-s2{left:1020px}
+[data-id="problem"] .pb-num{font-family:var(--display);font-size:40px;font-weight:700;color:var(--copper-hi);margin:6px 0 4px;font-variant-numeric:tabular-nums}
+[data-id="problem"] .pb-num b{font-size:68px;line-height:1}
+[data-id="problem"] .pb-stat p{font-size:27px;line-height:1.34;color:var(--muted)}
+[data-id="problem"] .pb-stat p strong{color:var(--text)}
+[data-id="problem"] .pb-src{font-size:22px;color:var(--dim);margin-top:6px}
+[data-id="problem"].s3 .pb-stat{opacity:.45}
+[data-id="problem"] .pb-take{position:absolute;left:140px;right:140px;top:862px;display:flex;flex-wrap:nowrap;gap:16px;font-size:30px;padding:18px 28px}
+[data-id="problem"] .pb-q{font-family:var(--body);font-size:26px;padding:6px 16px;border-radius:12px;background:rgba(130,174,224,.14);border:1.5px solid rgba(130,174,224,.5);color:#cfe0f5;white-space:nowrap}
+</style>
+
+<script>
+(function () {
+  var Y = 420, X0 = 240, LEAK = 480, SLOW0 = 1200, X1 = 1680, SPEED = 300;
+  var parts, drops, spawnT, k, mode = 0;
+  function isDropper(id) { return ((id * 0.6180339887) % 1) < 0.27; }   // 27 in 100, evenly spread
+  function reset() { parts = []; drops = []; spawnT = 0; k = 0; for (var i = 0; i < 1400; i++) sim(1 / 60); }
+  function sim(dt) {
+    spawnT += dt;
+    while (spawnT > 0.11) { spawnT -= 0.11; parts.push({ x: X0, id: k++, done: false }); }
+    for (var i = parts.length - 1; i >= 0; i--) {
+      var p = parts[i], v = SPEED;
+      if (mode >= 2 && p.x > SLOW0 + 60 && p.x < X1 - 60) v = SPEED * 0.22;
+      var nx = p.x + v * dt;
+      if (mode >= 1 && p.x < LEAK && nx >= LEAK && isDropper(p.id)) { drops.push({ x: LEAK + (p.id % 5 - 2) * 3, y: Y, vy: 40, a: 1 }); parts.splice(i, 1); continue; }
+      p.x = nx;
+      if (p.x > X1) parts.splice(i, 1);
+    }
+    for (var j = drops.length - 1; j >= 0; j--) {
+      var d = drops[j]; d.vy += 900 * dt; d.y += d.vy * dt; d.a -= dt * 1.4;
+      if (d.a <= 0 || d.y > 535) drops.splice(j, 1);
+    }
+  }
+  function draw(ctx) {
+    var teal = Deck.util.css('--teal-hi'), copper = Deck.util.css('--copper-hi');
+    ctx.clearRect(0, 0, ctx.W, ctx.H);
+    // pipe
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(189,201,195,.13)'; ctx.lineWidth = 34; ctx.beginPath(); ctx.moveTo(X0, Y); ctx.lineTo(X1, Y); ctx.stroke();
+    if (mode >= 2) { ctx.strokeStyle = 'rgba(232,155,98,.16)'; ctx.lineWidth = 34; ctx.beginPath(); ctx.moveTo(SLOW0 + 70, Y); ctx.lineTo(X1 - 70, Y); ctx.stroke(); }
+    if (mode >= 1) { // the crack
+      ctx.strokeStyle = copper; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(LEAK - 10, Y + 12); ctx.lineTo(LEAK, Y + 19); ctx.lineTo(LEAK + 9, Y + 11); ctx.stroke();
+    }
+    parts.forEach(function (p) {
+      var slow = mode >= 2 && p.x > SLOW0 + 60 && p.x < X1 - 60;
+      ctx.fillStyle = slow ? copper : teal; ctx.globalAlpha = .9;
+      ctx.beginPath(); ctx.arc(p.x, Y, 7, 0, Math.PI * 2); ctx.fill();
+    });
+    drops.forEach(function (d) { ctx.fillStyle = copper; ctx.globalAlpha = Math.max(0, d.a); ctx.beginPath(); ctx.arc(d.x, d.y, 6.5, 0, Math.PI * 2); ctx.fill(); });
+    ctx.globalAlpha = 1;
+  }
+  Deck.register('problem', {
+    enter: function (el, api) {
+      var ctx = Deck.util.canvas(el.querySelector('.pb-cv'), 1920, 1080);
+      mode = 0; reset();
+      api.loop(function (t, dt) { sim(Math.min(dt, 50) / 1000); draw(ctx); });
+    },
+    step: function (el, n, api, info) {
+      var prev = mode; mode = n;
+      if (info.prev === -1 || (n !== prev && !info.forward)) reset();   // entered, jumped or went back: settle the pipe instantly
+      var b1 = el.querySelector('.pb-n1'), b2 = el.querySelector('.pb-n2');
+      if (info.forward && !info.snap && n === 1) Deck.util.countTo(api, b1, 27, 900); else b1.textContent = '27';
+      if (info.forward && !info.snap && n === 2) Deck.util.countTo(api, b2, 11.3, 900, function (v) { return v.toFixed(1); }); else b2.textContent = '11.3';
+    }
+  });
+})();
+</script>

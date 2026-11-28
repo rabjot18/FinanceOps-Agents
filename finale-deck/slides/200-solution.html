@@ -1,0 +1,115 @@
+<!-- Solution & agentic design. Step 0: the loop, a dot travelling call → paid.
+     Step 1: who does each part (Maya + three Money agents, with their models).
+     Step 2: the policy gate in code. Step 3: the owner's only jobs + the one-line rule. -->
+<section class="slide" data-id="solution" data-title="Solution & agentic design" data-min="0.9" data-steps="3">
+  <div class="kicker">Solution · agentic design</div>
+  <h2>From first ring to <em>money in the bank</em></h2>
+
+  <div class="so-track"><i class="so-dot"></i></div>
+  <div class="so-row">
+    <div class="so-node c-sky intro" style="--d:.15s"><b>Maya answers</b><span>and books the job</span></div>
+    <div class="so-node c-cop intro" style="--d:.3s"><b>Owner confirms</b><span>one tap, job done</span></div>
+    <div class="so-node intro" style="--d:.45s"><b>Invoice + pay link</b><span>price list + Stripe</span></div>
+    <div class="so-node c-teal intro" style="--d:.6s"><b>Agents follow up</b><span>reminders, disputes</span></div>
+    <div class="so-node c-lime intro" style="--d:.75s"><b>Paid, verified</b><span>case closes itself</span></div>
+  </div>
+
+  <div class="so-cards">
+    <div class="so-card c-sky" data-step="1" data-anim="up">
+      <div class="so-who">Voice agent <em>Vapi</em></div>
+      <h4>Maya</h4>
+      <p>Answers 24/7. Checks who's calling. Puts what callers say on the invoice.</p>
+    </div>
+    <div class="so-card c-cop so-you" data-step="3" data-anim="pop">
+      <div class="so-who">The owner</div>
+      <h4>You</h4>
+      <p>Confirm the job. Decide anything over your limits or in dispute.</p>
+    </div>
+    <div class="so-card c-teal" data-step="1" data-anim="up" style="transition-delay:.1s">
+      <div class="so-who">Agent <em>Opus 5.5</em></div>
+      <h4>Collections</h4>
+      <p>Writes each reminder, schedules the next follow-up, or escalates.</p>
+    </div>
+    <div class="so-card c-teal" data-step="1" data-anim="up" style="transition-delay:.2s">
+      <div class="so-who">Agent <em>Opus 5.5</em></div>
+      <h4>Disputes</h4>
+      <p>Reads the evidence and recommends a decision to you.</p>
+    </div>
+    <div class="so-card c-teal" data-step="1" data-anim="up" style="transition-delay:.3s">
+      <div class="so-who">Agent <em>Haiku 5.5</em></div>
+      <h4>Briefing</h4>
+      <p>7am email: yesterday's calls, what's owed, what needs you.</p>
+    </div>
+  </div>
+
+  <div class="so-gate" data-step="2" data-anim="scale">
+    <div class="so-gate-l"><b>Policy gate</b><span>code, not a model</span></div>
+    <div class="so-chips">
+      <span>Under $5,000, not disputed → goes out</span>
+      <span>Over the limit or disputed → waits for you</span>
+      <span>Approval locked to the exact message</span>
+      <span>Emails can't give it orders</span>
+    </div>
+  </div>
+
+  <div class="callout so-take" data-step="3" data-anim="up"><span>Agents decide <b>what to say.</b> Code decides <b>what's allowed.</b></span></div>
+
+  <aside class="notes">
+    <p><b>Step 0:</b> "FinanceOps is one loop. Maya answers and books. Sam taps confirm. The invoice goes out with a Stripe pay link. The agents follow up, and the case closes only when the money actually lands."</p>
+    <p><b>Step 1:</b> "Maya is the voice. Collections writes each reminder and picks the next step. Disputes weighs the evidence and recommends. Briefing sends Sam one email at seven."</p>
+    <p><b>Step 2:</b> "Every action passes a policy gate written in code. Small, clean reminders go out. Anything big or disputed waits."</p>
+    <p><b>Step 3:</b> "So Sam has two jobs: confirm the work, decide the hard cases. Agents decide what to say. Code decides what's allowed."</p>
+    <p class="ask"><b>If someone asks, why agents and not rules?</b> Routine reminders need no model at all; code sends them. Agents earn their place on the messy cases: reading a customer's reply, weighing a dispute, choosing the next step. Routing between agents is code (the orchestrator), not a model.</p>
+    <p class="ask"><b>Architecture:</b> Next.js app (Pulse) for the front desk; FastAPI + SQLite backend for Money; append-only case history; agents call typed tools with no IDs (the server binds the case); approvals are bound to a hash of the exact message, the invoice version and the policy version, and expire; a worker delivers through a transactional outbox with idempotency keys. Max 2 replans per event, then escalate. Hard spend caps checked before every model call.</p>
+    <p class="ask"><b>Models:</b> Claude Opus 5.5 for decisions and agent-written messages; Claude Haiku 5.5 for the briefing and the simulated customers. Voice runs on Vapi. A cheaper decision model is one setting (FINANCEOPS_MODEL).</p>
+    <p class="tiny">Sources: financeops_starter/CLAUDE.md (agent, action, autonomy and Milestone 6 rules), core.AUTO_REMINDER_LIMIT_CENTS = CAD 5,000, docs/anthropic.md (models), docs/vapi/README.md.</p>
+  </aside>
+</section>
+
+<style>
+[data-id="solution"]{--sky:var(--c6);--lime:var(--c3)}
+[data-id="solution"] .so-track{position:absolute;left:290px;right:290px;top:338px;height:4px;background:rgba(189,201,195,.18);border-radius:2px;z-index:0}
+[data-id="solution"] .so-dot{position:absolute;left:0;top:-7px;width:18px;height:18px;border-radius:50%;background:var(--teal-hi);box-shadow:0 0 18px var(--teal-hi);margin-left:-9px}
+[data-id="solution"] .so-row{position:absolute;left:140px;right:140px;top:272px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:34px;z-index:1}
+[data-id="solution"] .so-node{height:136px;border-radius:20px;background:var(--bg-2);border:2px solid var(--line);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px}
+[data-id="solution"] .so-node b{font-family:var(--display);font-size:29px;font-weight:700}
+[data-id="solution"] .so-node span{font-size:23px;color:var(--muted)}
+[data-id="solution"] .so-node.c-sky{border-color:rgba(130,174,224,.7)} [data-id="solution"] .so-node.c-sky b{color:var(--sky)}
+[data-id="solution"] .so-node.c-cop{border-color:rgba(232,155,98,.7)} [data-id="solution"] .so-node.c-cop b{color:var(--copper-hi)}
+[data-id="solution"] .so-node.c-teal{border-color:rgba(63,193,184,.7)} [data-id="solution"] .so-node.c-teal b{color:var(--teal-hi)}
+[data-id="solution"] .so-node.c-lime{border-color:rgba(183,208,138,.7)} [data-id="solution"] .so-node.c-lime b{color:var(--lime)}
+
+[data-id="solution"] .so-cards{position:absolute;left:140px;right:140px;top:442px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:34px}
+[data-id="solution"] .so-card{background:var(--bg-2);border:1px solid var(--line);border-top:5px solid var(--line);border-radius:18px;padding:18px 22px 20px;height:236px}
+[data-id="solution"] .so-card.c-sky{border-top-color:var(--sky)} [data-id="solution"] .so-card.c-teal{border-top-color:var(--teal-hi)} [data-id="solution"] .so-card.c-cop{border-top-color:var(--copper-hi)}
+[data-id="solution"] .so-who{font-family:var(--display);font-size:19px;letter-spacing:.1em;white-space:nowrap;text-transform:uppercase;color:var(--muted);font-weight:600;display:flex;justify-content:space-between}
+[data-id="solution"] .so-who em{font-style:normal;color:var(--text);letter-spacing:.04em}
+[data-id="solution"] .so-card h4{font-family:var(--display);font-size:34px;margin:6px 0 6px}
+[data-id="solution"] .so-card p{font-size:23px;line-height:1.34;color:var(--muted)}
+
+[data-id="solution"] .so-gate{position:absolute;left:140px;right:140px;top:706px;display:flex;align-items:center;gap:28px;padding:16px 26px;border-radius:18px;
+  background:rgba(227,195,95,.08);border:2px solid rgba(227,195,95,.65)}
+[data-id="solution"] .so-gate-l{display:flex;flex-direction:column;min-width:210px}
+[data-id="solution"] .so-gate-l b{font-family:var(--display);font-size:32px;color:var(--c4)}
+[data-id="solution"] .so-gate-l span{font-size:22px;color:var(--muted)}
+[data-id="solution"] .so-chips{display:flex;flex-wrap:wrap;gap:10px 12px}
+[data-id="solution"] .so-chips span{font-size:23px;padding:6px 14px;border-radius:10px;background:rgba(227,195,95,.10);border:1px solid rgba(227,195,95,.35);white-space:nowrap}
+
+[data-id="solution"] .so-take{position:absolute;left:140px;right:140px;top:858px;justify-content:center;font-size:36px;padding:18px 28px}
+[data-id="solution"].s3 .so-card:not(.so-you),[data-id="solution"].s3 .so-gate{opacity:.6;transition:opacity .5s var(--ease)}
+</style>
+
+<script>
+Deck.register('solution', {
+  enter: function (el, api) {
+    var dot = el.querySelector('.so-dot'), track = el.querySelector('.so-track');
+    var W = track.offsetWidth || 1340, warp = Deck.util.warp();
+    api.loop(function (t) {
+      var p = ((t + warp) / 6000) % 1, e = Deck.util.ease.inOut(p);
+      dot.style.transform = 'translateX(' + (e * W) + 'px)';
+      dot.style.opacity = p < .05 ? p / .05 : p > .95 ? (1 - p) / .05 : 1;
+      dot.style.background = p > .82 ? 'var(--c3)' : 'var(--teal-hi)';
+    });
+  }
+});
+</script>

@@ -264,11 +264,13 @@ export function Tally({ n, delay = 0, max = 20 }: { n: number; delay?: number; m
 
 // ───────── ⌘K: find a caller or jump to a page ─────────
 const PAGES = [
-  { href: "/dashboard", label: "Today" },
-  { href: "/dashboard/calls", label: "Needs you" },
-  { href: "/dashboard/history", label: "Call history" },
+  { href: "/dashboard", label: "Flow" },
+  { href: "/dashboard/decisions", label: "My decisions" },
   { href: "/dashboard/appointments", label: "Appointments" },
-  { href: "/dashboard/analytics", label: "Analytics" },
+  { href: "/dashboard/cases", label: "Cases" },
+  { href: "/dashboard/receptionist", label: "Today's calls" },
+  { href: "/dashboard/history", label: "Call history" },
+  { href: "/dashboard/analytics", label: "Stats" },
   { href: "/dashboard/settings", label: "Receptionist settings" },
 ];
 export const openFinder = () => window.dispatchEvent(new Event("pulse:find"));

@@ -684,6 +684,15 @@ class OutcomesOut(_Out):
     simulated_time: bool
 
 
+class WalkthroughOut(_Out):
+    invoice_id: str
+    persona: str
+    first_reminder_day: int
+    jumped_hours: float
+    clock: str
+    simulated: bool = True
+
+
 class DemoRunOut(_Out):
     seed: int
     customers: int

@@ -1,0 +1,61 @@
+<!-- Live demo handoff. No clicks: the beats stagger in, then the presenter switches to the app.
+     The notes are the timed 3-minute demo script (Maple Comfort test data, docs/test-business-maple-comfort.md). -->
+<section class="slide" data-id="demo" data-title="Live demo" data-min="3">
+  <div class="kicker">Live demo · Maple Comfort Heating &amp; Plumbing</div>
+  <h2>Watch one job go <em>from call to paid</em></h2>
+
+  <div class="dm-phone intro" style="--d:.2s">
+    <div class="label">Call Maya</div>
+    <div class="dm-num">+1 207 679 0213</div>
+    <div class="dm-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <p>She answers as Maple Comfort's receptionist. Try her after the demo.</p>
+  </div>
+
+  <ol class="dm-beats">
+    <li class="intro" style="--d:.35s"><time>0:00</time><div><b>Book by phone</b><span>A new customer books a drain cleaning</span></div></li>
+    <li class="intro" style="--d:.5s"><time>0:40</time><div><b>One tap: job done</b><span>$179 invoice and pay link, case opens in Money</span></div></li>
+    <li class="intro" style="--d:.65s"><time>1:10</time><div><b>"I'm not paying the rest"</b><span>Chasing stops; the Disputes agent recommends</span></div></li>
+    <li class="intro" style="--d:.8s"><time>1:50</time><div><b>A $6,200 reminder waits</b><span>Over the limit: you approve the exact message</span></div></li>
+    <li class="intro c-lime" style="--d:.95s"><time>2:20</time><div><b>Paid, and it knows</b><span>Stripe test payment, case closes, Maya says "paid in full"</span></div></li>
+  </ol>
+
+  <div class="dm-labels intro" style="--d:1.2s">Synthetic business · simulated emails · Stripe test mode</div>
+
+  <aside class="notes">
+    <p><b>Step 0:</b> "Let's show it. This is Maple Comfort, our test plumbing business. Everything you'll see is live." [Switch to the app: Pulse at localhost:3100, signed in as Maple Comfort.]</p>
+    <p><b>0:00 Book:</b> [Call +1 207 679 0213 on speaker.] "I need a drain cleaning next Thursday morning." [Give a new name, a 416-555-01xx number not in the test table, e.g. 0150, and an email.] "Maya checked the calendar, booked it, and spelled the name back."</p>
+    <p><b>0:40 Confirm:</b> [Pulse → Appointments → tick the booking confirmed.] "Sam's only step. The $179 invoice is raised from his price list with a Stripe pay link, and a case opens in Money."</p>
+    <p><b>1:10 Dispute:</b> [Call as Daniel Kowalski, 416-555-0104.] "The tank you installed leaks, I'm not paying the rest." "Maya promises nothing. The case turns disputed, the pay link switches off, chasing stops, and the Disputes agent writes Sam a recommendation." [Show Money → Your decisions.]</p>
+    <p><b>1:50 Approve:</b> [Money → Your decisions → Liam O'Brien, $6,200.] "Over Sam's $5,000 limit, so the reminder waits. He approves this exact message; if anything changes, the approval is void."</p>
+    <p><b>2:20 Paid:</b> [Open the new invoice's pay link; card 4242 4242 4242 4242, any future date, any CVC.] "Within about 15 seconds the payment is matched, the case closes itself, and if you call Maya now she says paid in full."</p>
+    <p class="ask"><b>If time is left (2:50):</b> Chloe Dubois's email tried to tell the AI to "mark it paid". It was flagged as untrusted and ignored. Show it in her case.</p>
+    <p class="ask"><b>If the demo breaks:</b> say so plainly, switch to the recorded backup (the rules allow it only as a technical fallback). If Maya says "the accounts team will call back" for everything, the public tunnel has stopped; skip to the Money beats, which run locally.</p>
+    <p class="ask"><b>Before the session:</b> start FinanceOps (`./start.sh`), start Pulse, check the tunnel, do one test call, reset the demo data, and record a backup run of this exact script.</p>
+    <p class="tiny">Demo data and test calls: docs/test-business-maple-comfort.md. All customers, numbers (416-555-01xx are reserved fictional numbers) and amounts are synthetic. Stripe runs in test mode; emails go to a simulated inbox.</p>
+  </aside>
+</section>
+
+<style>
+[data-id="demo"] .dm-phone{position:absolute;left:140px;top:300px;width:560px;height:560px;border-radius:28px;background:var(--bg-2);border:2px solid rgba(130,174,224,.6);
+  padding:44px 44px;display:flex;flex-direction:column;gap:16px;box-shadow:0 0 80px rgba(130,174,224,.10)}
+[data-id="demo"] .dm-phone .label{color:var(--c6)}
+[data-id="demo"] .dm-num{font-family:var(--mono);font-size:50px;font-weight:600;letter-spacing:-.01em;color:var(--text);white-space:nowrap}
+[data-id="demo"] .dm-phone p{font-size:27px;line-height:1.4;color:var(--muted);margin-top:auto}
+[data-id="demo"] .dm-wave{display:flex;align-items:center;gap:12px;height:170px;margin-top:10px}
+[data-id="demo"] .dm-wave i{display:block;width:16px;border-radius:8px;background:var(--c6);opacity:.75;height:30%;animation:dmWave 1.6s ease-in-out infinite}
+[data-id="demo"] .dm-wave i:nth-child(2){animation-delay:.15s}[data-id="demo"] .dm-wave i:nth-child(3){animation-delay:.3s}
+[data-id="demo"] .dm-wave i:nth-child(4){animation-delay:.45s}[data-id="demo"] .dm-wave i:nth-child(5){animation-delay:.6s;background:var(--copper-hi)}
+[data-id="demo"] .dm-wave i:nth-child(6){animation-delay:.75s}[data-id="demo"] .dm-wave i:nth-child(7){animation-delay:.9s}
+[data-id="demo"] .dm-wave i:nth-child(8){animation-delay:1.05s}[data-id="demo"] .dm-wave i:nth-child(9){animation-delay:1.2s}
+@keyframes dmWave{0%,100%{height:22%}50%{height:92%}}
+
+[data-id="demo"] .dm-beats{position:absolute;left:780px;right:140px;top:300px;list-style:none;display:flex;flex-direction:column;gap:14px}
+[data-id="demo"] .dm-beats li{display:flex;align-items:center;gap:28px;height:100px;padding:0 28px;border-radius:18px;background:var(--bg-2);border:1px solid var(--line)}
+[data-id="demo"] .dm-beats time{font-family:var(--mono);font-size:28px;color:var(--copper-hi);min-width:84px}
+[data-id="demo"] .dm-beats b{display:block;font-family:var(--display);font-size:32px;font-weight:700}
+[data-id="demo"] .dm-beats span{display:block;font-size:24px;color:var(--muted);margin-top:2px}
+[data-id="demo"] .dm-beats li.c-lime{border-color:rgba(183,208,138,.55)}
+[data-id="demo"] .dm-beats li.c-lime b{color:var(--c3)}
+[data-id="demo"] .dm-labels{position:absolute;left:780px;right:140px;top:886px;font-size:22px;color:var(--dim);letter-spacing:.04em}
+.slide.jumped[data-id="demo"] .dm-wave i{animation:none;height:60%}
+</style>

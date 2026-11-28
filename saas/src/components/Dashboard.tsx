@@ -9,25 +9,20 @@ import { fmtDur, fmtPhone, fmtTime, relDay, tagOf, who } from "@/lib/callview";
 import type { Profile } from "@/lib/profile";
 import { AnimatePresence, motion } from "motion/react";
 import { Connections, type ConnInfo } from "./Connections";
-import { api, BookIcon, ChartIcon, CheckCalIcon, InboxIcon, Logo, PhoneIcon, SlidersIcon, TodayIcon, XIcon, CasesIcon, DecideIcon, FlowIcon, OutcomeIcon } from "./ui";
+import { api, CheckCalIcon, Logo, PhoneIcon, SlidersIcon, XIcon, CasesIcon, DecideIcon, FlowIcon } from "./ui";
 import { BackArrow, CommandBar, Keys, openFinder, SearchIcon, SyncStatus, TickBox, UndoBar, useFresh, useKeys, useTriage, useUnread } from "./Desk";
 
-const LINKS = [
-  { href: "/dashboard/live", label: "Live flow", short: "Live", icon: <FlowIcon /> },
-  { href: "/dashboard", label: "Today", short: "Today", icon: <TodayIcon /> },
-  { href: "/dashboard/calls", label: "Needs you", short: "Needs you", icon: <InboxIcon />, badge: true },
-  { href: "/dashboard/history", label: "Call history", short: "History", icon: <BookIcon /> },
-  { href: "/dashboard/appointments", label: "Appointments", short: "Bookings", icon: <CheckCalIcon /> },
-  { href: "/dashboard/analytics", label: "Analytics", short: "Analytics", icon: <ChartIcon /> },
-  { href: "/dashboard/settings", label: "Receptionist", short: "Settings", icon: <SlidersIcon /> },
+// Five tabs. Each one also lights up for the older pages that now live inside it (`also`: path prefixes).
+const LINKS: { href: string; label: string; short: string; icon: React.ReactNode; badge?: boolean; also: string[] }[] = [
+  { href: "/dashboard", label: "Flow", short: "Flow", icon: <FlowIcon />, also: ["/dashboard/live"] },
+  { href: "/dashboard/decisions", label: "My decisions", short: "Decisions", icon: <DecideIcon />, badge: true, also: ["/dashboard/calls", "/dashboard/money/decisions"] },
+  { href: "/dashboard/appointments", label: "Appointments", short: "Bookings", icon: <CheckCalIcon />, also: [] },
+  { href: "/dashboard/cases", label: "Cases", short: "Cases", icon: <CasesIcon />, also: ["/dashboard/money/cases", "/dashboard/money/outcomes"] },
+  { href: "/dashboard/receptionist", label: "Receptionist", short: "Desk", icon: <SlidersIcon />,
+    also: ["/dashboard/history", "/dashboard/analytics", "/dashboard/settings", "/dashboard/money/agents", "/dashboard/money/policy", "/dashboard/money/activity", "/dashboard/money/demo"] },
 ];
-// FinanceOps, the money agents, shown inside FinanceOps (see src/app/dashboard/money).
-const MONEY = [
-  { href: "/dashboard/money", label: "Flow", icon: <FlowIcon /> },
-  { href: "/dashboard/money/decisions", label: "Your decisions", icon: <DecideIcon /> },
-  { href: "/dashboard/money/outcomes", label: "Outcomes", icon: <OutcomeIcon /> },
-  { href: "/dashboard/money/cases", label: "Cases", icon: <CasesIcon /> },
-];
+const isActive = (path: string, l: (typeof LINKS)[number]) =>
+  path === l.href || (l.href !== "/dashboard" && path.startsWith(l.href + "/")) || l.also.some((p) => path === p || path.startsWith(p + "/"));
 
 // Theme: Dark (the default), Light, or System (follow the device). Saved in a cookie the server reads on every page.
 type ThemeName = "dark" | "light" | "system";
@@ -78,19 +73,11 @@ export function Nav({ business, agentName, live, needs = 0, urgent = 0, timezone
         </div>
         <button type="button" className="find" onClick={openFinder}><SearchIcon />Find a call<kbd>{mac ? "⌘K" : "Ctrl K"}</kbd></button>
         <div className="rail-links flex flex-col gap-1">
-          <p className="rail-label">Front desk</p>
           {LINKS.map((l) => (
-            <Link key={l.href} href={l.href} className="nav" aria-current={path === l.href ? "page" : undefined}>
+            <Link key={l.href} href={l.href} className="nav" aria-current={isActive(path, l) ? "page" : undefined}>
               {l.icon}
               {l.label}
               {badge(l.badge)}
-            </Link>
-          ))}
-          <p className="rail-label mt-4">Money</p>
-          {MONEY.map((l) => (
-            <Link key={l.href} href={l.href} className="nav" aria-current={path === l.href ? "page" : undefined}>
-              {l.icon}
-              {l.label}
             </Link>
           ))}
         </div>
@@ -113,16 +100,12 @@ export function Nav({ business, agentName, live, needs = 0, urgent = 0, timezone
       </nav>
       <nav aria-label="Main" className="tabbar">
         {LINKS.map((l) => (
-          <Link key={l.href} href={l.href} aria-current={path === l.href ? "page" : undefined}>
+          <Link key={l.href} href={l.href} aria-current={isActive(path, l) ? "page" : undefined}>
             {l.icon}
             {l.short}
             {badge(l.badge)}
           </Link>
         ))}
-        <Link href="/dashboard/money" aria-current={path.startsWith("/dashboard/money") ? "page" : undefined}>
-          <FlowIcon />
-          Money
-        </Link>
       </nav>
       <CommandBar timezone={timezone} />
     </>
@@ -194,7 +177,7 @@ export function WelcomeNote({ name }: { name: string }) {
   if (!open) return null;
   return (
     <div className="rise flex items-start gap-3 rounded-[8px] bg-[var(--ok-bg)] text-[var(--ink)] px-4 py-3">
-      <p className="flex-1 text-[15px]"><b className="text-[var(--ok)]">{name} is set up.</b> Every call gets written onto this page. Try one from the Receptionist tab.</p>
+      <p className="flex-1 text-[15px]"><b className="text-[var(--ok)]">{name} is set up.</b> Every call shows up live on this board. Call your number from the Receptionist tab and watch it.</p>
       <button className="text-[var(--muted)] p-1" aria-label="Dismiss" onClick={() => setOpen(false)}><XIcon /></button>
     </div>
   );
@@ -249,7 +232,7 @@ export function useSheetLock(open: boolean) {
 }
 
 type Range = "today" | "yesterday" | "7d" | "30d" | "all" | "custom";
-export function CallBrowser({ calls, mode, agentName, timezone }: { calls: CallRow[]; mode: "inbox" | "history"; agentName: string; timezone: string }) {
+export function CallBrowser({ calls, mode, agentName, timezone, title }: { calls: CallRow[]; mode: "inbox" | "history"; agentName: string; timezone: string; title?: string }) {
   const sp = useSearchParams();
   const initialSel = sp.get("call");
   const initialDay = sp.get("day");
@@ -335,7 +318,7 @@ export function CallBrowser({ calls, mode, agentName, timezone }: { calls: CallR
 
   return (
     <div>
-      <PageHead title={mode === "inbox" ? "Needs you" : "Call history"}
+      <PageHead title={title ?? (mode === "inbox" ? "Needs you" : "Call history")}
         sub={mode === "inbox" ? "Urgent calls and anyone waiting for a call back. Tick them off as you go." : "Every call, by day. Search what anyone said."}>
         <SyncStatus />
       </PageHead>

@@ -1,0 +1,52 @@
+<!-- Business model, concise: only the canvas blocks that matter (value proposition as business impact, customers, revenue, costs).
+     Static: no click steps. Other canvas blocks are in the notes for Q&A. Pricing is a proposal. -->
+<section class="slide" data-id="bmc" data-title="Business model" data-min="0.75">
+  <div class="kicker">Business model · the parts that matter</div>
+  <h2>Built to <em>pay for itself</em></h2>
+
+  <div class="bi-value">
+    <div class="bi-l">Value proposition · business impact</div>
+    <div class="bi-wins">
+      <div><b>More revenue</b><span>every call answered and booked</span></div>
+      <div><b>Faster cash</b><span>every invoice followed until paid</span></div>
+      <div><b>Time back</b><span>7 in 10 cases need no owner</span></div>
+    </div>
+  </div>
+
+  <div class="bi-row">
+    <div class="bi-tile"><div class="bi-l">Customers</div><p><b>Owner-run trades</b> and home services, 2 to 10 people. Canada first.</p></div>
+    <div class="bi-tile"><div class="bi-l">Revenue</div><p>Monthly subscription <b>from $99</b>, sold through agencies and bookkeepers.</p></div>
+    <div class="bi-tile"><div class="bi-l">Costs</div><p>Mostly voice minutes. AI is <b>≈4¢ per case</b>, capped daily.</p></div>
+  </div>
+
+  <div class="callout bi-next">
+    <span class="bi-nl">Next steps</span>
+    <span><b>Pilot</b> with local trades → <b>live payments</b> and accounting sync → <b>privacy review</b> (PIPEDA)</span>
+  </div>
+
+  <aside class="notes">
+    <p><b>Slide:</b> "Our business model is simple. For the owner, it means more jobs booked, cash in faster, and hours back. We sell to owner-run trades businesses, as a monthly subscription through agencies and bookkeepers. And it's cheap to run: a few cents of AI per case. Next, a pilot with local trades businesses, where we'll measure calls answered and days to get paid."</p>
+    <p class="ask"><b>How real is "7 of 10"?</b> A hand-checked run on our real server, worker and browser with 10 synthetic customers over one simulated month, with 0 actions outside the owner's rules. The agents in that run were our free scripted stand-ins, not live Claude.</p>
+    <p class="ask"><b>Success measures for the pilot:</b> calls answered, days to get paid, owner hours saved.</p>
+    <p class="ask"><b>Pricing (proposed, not validated):</b> about $99 a month for the front desk, $199 with the Money agents, 300 voice minutes included. The pilot tests these.</p>
+    <p class="ask"><b>Costs and margin:</b> AI is about 4¢ per agent investigation (measured), capped at $4.50 a day. Voice is the bigger cost, roughly 8 to 13¢ a minute (third-party estimate), so 300 minutes is about $39. On $199 that leaves roughly 75 to 80% before hosting and support. Estimates, not results.</p>
+    <p class="ask"><b>Full canvas, if asked:</b> customers are owner-run trades and home services with 2 to 10 people, Canada first. Partners: our AI, voice, phone (Twilio) and payments (Stripe) providers, plus Google and Microsoft calendars. Key resources: the policy gate and orchestrator, the eval harness. Relationships: self-serve setup from their website, a 7am briefing email.</p>
+    <p class="ask"><b>Competition:</b> AI receptionists stop when the call ends; accounting tools wait for someone to type in what the customer said. We connect the call to the invoice and follow it until it's paid.</p>
+    <p class="tiny">Sources: AI cost from model_usage and agent_runs in financeops_starter/demo.sqlite3 (36 investigations, $1.45), checked 2026-11-27. Voice cost: Retell AI, "Revealing Vapi AI pricing" (retellai.com/blog/revealing-vapi-ai-pricing), a competitor's analysis, about $0.082 to $0.129/min all in. Cap: FINANCEOPS_DAILY_CAP_CENTS=450. Pricing and channels are proposals. "7 of 10": BUILD_PLAN.md Milestone 6 (synthetic data, scripted agents, checked by hand). Next steps and success measures are plans, not results.</p>
+  </aside>
+</section>
+
+<style>
+[data-id="bmc"] .bi-l{font-family:var(--display);font-size:22px;letter-spacing:.12em;text-transform:uppercase;color:var(--copper-hi);font-weight:700}
+[data-id="bmc"] .bi-value{position:absolute;left:140px;right:140px;top:290px;height:216px;border-radius:24px;background:var(--bg-2);border:1px solid rgba(63,193,184,.45);border-top:6px solid var(--teal-hi);padding:28px 40px}
+[data-id="bmc"] .bi-value .bi-l{color:var(--teal-hi)}
+[data-id="bmc"] .bi-wins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px;margin-top:22px}
+[data-id="bmc"] .bi-wins b{display:block;font-family:var(--display);font-size:52px;line-height:1.05;color:var(--text)}
+[data-id="bmc"] .bi-wins span{display:block;font-size:28px;line-height:1.3;color:var(--muted);margin-top:10px}
+[data-id="bmc"] .bi-row{position:absolute;left:140px;right:140px;top:540px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}
+[data-id="bmc"] .bi-tile{height:236px;border-radius:22px;background:var(--bg-2);border:1px solid var(--line);border-top:6px solid var(--copper-hi);padding:26px 32px}
+[data-id="bmc"] .bi-tile p{font-size:30px;line-height:1.35;color:var(--muted);margin-top:14px}
+[data-id="bmc"] .bi-tile p b{color:var(--text)}
+[data-id="bmc"] .bi-next{position:absolute;left:140px;right:140px;top:808px;display:flex;align-items:center;gap:30px;font-size:29px;padding:18px 30px}
+[data-id="bmc"] .bi-nl{font-family:var(--display);font-size:22px;letter-spacing:.12em;text-transform:uppercase;color:var(--teal-hi);font-weight:700;white-space:nowrap}
+</style>

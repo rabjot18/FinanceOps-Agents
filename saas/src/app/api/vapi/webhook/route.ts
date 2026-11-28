@@ -3,8 +3,9 @@ import { db } from "@/lib/db";
 import { businessFor } from "@/lib/auth";
 import { notifyCall } from "@/lib/notify";
 import { linkMoneyCall, markConfirmation } from "@/lib/finance";
+import { afterCall } from "@/lib/after-call";
 import { vapiVerified } from "@/lib/vapisig";
-import { liveCallStarted, liveEvent } from "@/lib/live";
+import { liveCallStarted } from "@/lib/live";
 import { fillAnalysis, toPulseCall, type VapiCall } from "@/lib/vapi-agent";
 
 // Vapi server messages (needs a public https APP_URL). On end-of-call-report: save the call and send the owner its summary.
@@ -44,16 +45,13 @@ export async function POST(req: Request) {
   }
   const pulse = await fillAnalysis(toPulseCall(call));
   upsertCall(biz.id, pulse);
-  {
-    const r = db.prepare("SELECT outcome, caller_name, service FROM calls WHERE id = ?").get(call.id) as { outcome: string; caller_name: string | null; service: string | null } | undefined;
-    if (r?.outcome === "Booked") liveEvent(biz.id, "booked", `Booking for ${r.caller_name || "the caller"}${r.service ? ` (${r.service})` : ""}, waiting for confirmation`, call.id);
-    liveEvent(biz.id, "ended", `Call ended · ${r?.outcome === "Booked" ? "booking" : (r?.outcome ?? "summary").toLowerCase()} summary sent to the owner`, call.id);
-  }
+  const b = businessFor(biz.user_id);
   if (pulse.call_analysis) {
-    const b = businessFor(biz.user_id);
     await linkMoneyCall(b.id, pulse.call_id, b.profile.receptionist.name);
     await notifyCall(b, pulse.call_id);
   }
+  await afterCall(b, pulse.call_id, { analysed: !!pulse.call_analysis }); // Flow board + live demo
+
   return new Response(null, { status: 204 });
 }
 

@@ -625,6 +625,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/demo/walkthrough": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Demo Walkthrough
+         * @description Live demo ("show the whole flow"): the invoice's customer becomes a simulated customer who pays
+         *     after the first reminder, and the SIMULATED clock jumps to that reminder day and stays paused. The
+         *     worker then runs the paid Collections agent, so this needs the owner token.
+         */
+        post: operations["demo_walkthrough_demo_walkthrough_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/demo/worker/run": {
         parameters: {
             query?: never;
@@ -1493,6 +1515,11 @@ export interface components {
             /** Seed */
             seed: number;
             /**
+             * Showcase
+             * @default false
+             */
+            showcase: boolean;
+            /**
              * Speed
              * @default 144
              */
@@ -2284,6 +2311,35 @@ export interface components {
             total_cents: number;
             /** Verified At */
             verified_at: string;
+        };
+        /**
+         * WalkthroughIn
+         * @description Live demo: a just-raised invoice plays the whole money flow (Collections agent, reply, Stripe test
+         *     payment, verification) after the simulated clock jumps to its first reminder day.
+         */
+        WalkthroughIn: {
+            /** First Name */
+            first_name?: string | null;
+            /** Invoice Id */
+            invoice_id: string;
+        };
+        /** WalkthroughOut */
+        WalkthroughOut: {
+            /** Clock */
+            clock: string;
+            /** First Reminder Day */
+            first_reminder_day: number;
+            /** Invoice Id */
+            invoice_id: string;
+            /** Jumped Hours */
+            jumped_hours: number;
+            /** Persona */
+            persona: string;
+            /**
+             * Simulated
+             * @default true
+             */
+            simulated: boolean;
         };
         /** WorkerResult */
         WorkerResult: {
@@ -4525,6 +4581,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict: the case changed or the ID is used; refetch, never retry blindly */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Invalid input */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unavailable: database busy, owner token or model client not configured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    demo_walkthrough_demo_walkthrough_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WalkthroughIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalkthroughOut"];
+                };
+            };
+            /** @description Owner authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
             /** @description Not found */

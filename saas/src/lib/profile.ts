@@ -54,6 +54,7 @@ export type Profile = {
   notifyEmail?: string;
   briefing?: boolean; // the 7am morning briefing email; on unless turned off
   autoInvoice?: boolean; // invoice a booking in Money when the owner confirms it; on unless turned off
+  demoFlow?: boolean; // live demo: after a booking call, confirm it, invoice it and play the whole money flow; off unless turned on
   notifyWhatsApp?: string; // E.164; WhatsApp call summaries + transfer alerts
   extra: string[]; // free-form facts and "teach Maya" instructions, newest last
   receptionist: { name: string; voiceId?: string; voiceLabel?: string };

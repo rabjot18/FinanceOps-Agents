@@ -4,6 +4,7 @@ import { saveBusiness, type Business } from "./auth";
 import { retell } from "./retell";
 import { notifyCall } from "./notify";
 import { linkMoneyCall } from "./finance";
+import { afterCall } from "./after-call";
 import { fillAnalysis, toPulseCall, type VapiCall } from "./vapi-agent";
 import { vapi } from "./vapi";
 
@@ -112,6 +113,7 @@ export async function syncCalls(b: Business): Promise<number> {
     upsertCall(b.id, full);
     if (full.call_analysis) await linkMoneyCall(b.id, full.call_id, b.profile.receptionist.name);
     await notifyCall(b, full.call_id); // email + WhatsApp once, only when analysed and recent
+    await afterCall(b, full.call_id, { analysed: !!full.call_analysis }); // Flow board + live demo, when the webhook missed it
     n++;
   }
   saveBusiness(b.id, { last_synced_at: now() });
@@ -134,6 +136,7 @@ async function syncVapiCalls(b: Business): Promise<number> {
       await linkMoneyCall(b.id, call.call_id, b.profile.receptionist.name);
       await notifyCall(b, call.call_id);
     }
+    await afterCall(b, call.call_id, { analysed: !!call.call_analysis }); // Flow board + live demo, when the webhook missed it
     n++;
   }
   saveBusiness(b.id, { last_synced_at: now() });

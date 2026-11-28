@@ -356,23 +356,25 @@ export async function amendInvoice(invoiceId: string, totalCents: number, reason
 type BookingRow = { id: string; started_at: number; caller_name: string | null; from_number?: string | null; service: string | null; appointment_time: string | null; reason: string | null; outcome: string | null; invoice_id?: string | null; analysis_json?: string | null };
 export async function invoiceBooking(
   b: { id: string; profile: { timezone: string; receptionist: { name?: string } } },
-  c: BookingRow, o: { customer: string; totalCents: number; dueDays?: number; email?: string; how: "manual" | "auto" },
+  c: BookingRow, o: { customer: string; totalCents: number; dueDays?: number; dueAt?: string; email?: string; how: "manual" | "auto" | "demo" },
 ) {
   const day = new Date().toLocaleDateString("en-CA", { timeZone: b.profile.timezone });
   const invoiceId = `PUL-${day.replace(/-/g, "").slice(2)}-${c.id.replace(/[^A-Za-z0-9]/g, "").slice(-6).toUpperCase()}`;
   const service = [c.service, c.appointment_time].filter(Boolean).join(", ") || c.reason || "Appointment";
   const amount = (o.totalCents / 100).toFixed(2);
   const note = [
-    o.how === "auto" ? `Booking confirmed: ${service}, for ${o.customer}.` : `Work completed: ${service}, for ${o.customer}.`,
+    o.how !== "manual" ? `Booking confirmed: ${service}, for ${o.customer}.` : `Work completed: ${service}, for ${o.customer}.`,
     `Booked by phone with ${b.profile.receptionist.name || "Maya"} (FinanceOps receptionist) on ${new Date(c.started_at).toLocaleDateString("en-CA", { timeZone: b.profile.timezone })}.`,
-    o.how === "auto"
+    o.how === "demo"
+      ? `Confirmed automatically in live demo mode on ${day}; invoiced at the listed price, ${amount}, due on receipt.`
+      : o.how === "auto"
       ? `Confirmed by the business owner in FinanceOps on ${day}; invoiced automatically at confirmation at the listed price, ${amount}.`
       : `Marked done by the business owner in FinanceOps on ${day}. Amount ${amount} confirmed by the owner.`,
   ].join("\n");
   const dueDays = Math.min(90, Math.max(0, Math.round(o.dueDays ?? 14)));
   const given = analysed(c as unknown as AccountCall).callback_number;
   const phone = /\d{7,}/.test(String(c.from_number ?? "").replace(/\D/g, "")) ? String(c.from_number) : String(given ?? "").replace(/[^\d+]/g, "") || undefined;
-  const inv = await raiseInvoice({ invoiceId, customer: o.customer, totalCents: o.totalCents, dueAt: new Date(Date.now() + dueDays * 86_400_000).toISOString(), email: o.email || undefined, phone, note });
+  const inv = await raiseInvoice({ invoiceId, customer: o.customer, totalCents: o.totalCents, dueAt: o.dueAt ?? new Date(Date.now() + dueDays * 86_400_000).toISOString(), email: o.email || undefined, phone, note });
   db.prepare("UPDATE calls SET invoice_id = ?, invoiced_at = ? WHERE id = ?").run(inv.id, Date.now(), c.id);
   liveEvent(b.id, "invoice", `Invoice ${inv.id} raised for ${o.customer} · $${(o.totalCents / 100).toFixed(2)} · Stripe pay link and follow-ups handed to FinanceOps`, c.id);
   return inv;
@@ -381,8 +383,9 @@ export async function invoiceBooking(
 export async function autoInvoiceBooking(
   b: { id: string; profile: { timezone: string; receptionist: { name?: string }; catalog: { name: string; price?: string }[]; autoInvoice?: boolean } },
   callId: string,
+  opts: { demo?: { dueAt: string } } = {},
 ): Promise<string | null> {
-  if (b.profile.autoInvoice === false || !financeAvailable()) return null;
+  if ((b.profile.autoInvoice === false && !opts.demo) || !financeAvailable()) return null;
   const c = db.prepare("SELECT id, started_at, caller_name, from_number, service, appointment_time, reason, outcome, invoice_id, analysis_json FROM calls WHERE id = ? AND business_id = ?").get(callId, b.id) as BookingRow | undefined;
   if (!c || c.invoice_id || !(c.appointment_time || c.service || c.outcome === "Booked")) return null;
   const data = analysed(c as unknown as AccountCall);
@@ -391,13 +394,46 @@ export async function autoInvoiceBooking(
   if (customer.length < 2 || !price || !price.sameCurrency) return null;
   const email = String(data.caller_email ?? "").trim();
   try {
-    liveEvent(b.id, "confirmed", `Booking confirmed · ${customer}${c.service ? `, ${c.service}` : ""}`, c.id);
-    const inv = await invoiceBooking(b, c, { customer, totalCents: price.cents, email: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? email : undefined, how: "auto" });
+    liveEvent(b.id, "confirmed", `Booking confirmed${opts.demo ? " automatically (demo)" : ""} · ${customer}${c.service ? `, ${c.service}` : ""}`, c.id);
+    const inv = await invoiceBooking(b, c, { customer, totalCents: price.cents, email: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? email : undefined,
+      ...(opts.demo ? { how: "demo" as const, dueAt: opts.demo.dueAt } : { how: "auto" as const }) });
     return inv.id;
   } catch (e) {
     console.error("automatic invoice failed:", e instanceof Error ? e.message : e);
     return null;
   }
+}
+
+// Which calls start the live demo: a booking, or a booking request that names a service (after hours, or when the
+// receptionist can't book directly, the call is saved as a "Request" for the owner to confirm).
+export const DEMO_BOOKING_SQL = "(outcome = 'Booked' OR (outcome = 'Request' AND COALESCE(service, '') <> ''))";
+export function isDemoBookingCall(callId: string): boolean {
+  return !!db.prepare(`SELECT 1 FROM calls WHERE id = ? AND ${DEMO_BOOKING_SQL}`).get(callId);
+}
+
+// Live demo ("show the whole flow"), when the owner has it on: right after a booking call, confirm the booking,
+// invoice it due on receipt, and hand it to FinanceOps' walkthrough. FinanceOps jumps its simulated clock to the
+// first reminder day; the Collections agent writes the reminder, a simulated customer replies and pays by Stripe
+// (test mode), and the case closes, all on the Flow board within about a minute. Returns the invoice ID, or a reason.
+export async function runDemoFlow(b: Parameters<typeof autoInvoiceBooking>[0] & { profile: { demoFlow?: boolean } }, callId: string, force = false): Promise<{ invoiceId?: string; error?: string }> {
+  if (!force && !b.profile.demoFlow) return { error: "Demo mode is off." };
+  if (!financeAvailable()) return { error: "Money isn't connected." };
+  const clock = await financeClock().catch(() => null);
+  if (!clock) return { error: "Money's demo clock isn't available (is FinanceOps running in demo mode?)." };
+  db.prepare("UPDATE calls SET done = 1, confirm_status = 'confirmed' WHERE id = ? AND business_id = ?").run(callId, b.id);
+  const invoiceId = await autoInvoiceBooking(b, callId, { demo: { dueAt: clock.now } });
+  if (!invoiceId) {
+    liveEvent(b.id, "confirmed", "Demo flow stopped: this booking has no customer name or no listed price to invoice", callId);
+    return { error: "This booking has no customer name, or its service has no listed price." };
+  }
+  const row = db.prepare("SELECT caller_name FROM calls WHERE id = ?").get(callId) as { caller_name: string | null } | undefined;
+  try {
+    await finance("POST", "/demo/walkthrough", { invoice_id: invoiceId, first_name: (row?.caller_name ?? "").trim().split(/\s+/)[0] || undefined });
+  } catch (e) {
+    console.error("demo walkthrough failed:", e instanceof Error ? e.message : e);
+    return { invoiceId, error: "The invoice was raised, but the demo couldn't start in Money." };
+  }
+  return { invoiceId };
 }
 
 // The answer from an outgoing "is your booking still on?" call (Vapi or Retell), recorded on the booking.

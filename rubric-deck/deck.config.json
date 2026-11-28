@@ -1,0 +1,33 @@
+{
+  "id": "financeops-cbc-rubric",
+  "title": "FinanceOps \u00b7 AI Titans \u00b7 CBC 2026",
+  "footer": "FinanceOps \u00b7 AI Titans \u00b7 CBC 2026",
+  "brand": "FinanceOps",
+  "sectionLabel": "Part",
+  "sections": [
+    {
+      "n": 1,
+      "title": "Problem & user insight",
+      "short": "Problem",
+      "topics": "Two leaks: unanswered calls and late payments"
+    },
+    {
+      "n": 2,
+      "title": "Solution",
+      "short": "Solution",
+      "topics": "Three agents, one rule, our tech stack"
+    },
+    {
+      "n": 3,
+      "title": "Business model",
+      "short": "Business model",
+      "topics": "Why it pays for itself, before and after"
+    },
+    {
+      "n": 4,
+      "title": "Responsible AI",
+      "short": "Responsible AI",
+      "topics": "Evals and guardrails"
+    }
+  ]
+}

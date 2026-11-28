@@ -292,6 +292,95 @@ class CustomerSimTests(unittest.TestCase):
         self.assertEqual(generator.generate_reactive(42, customers=10), business)  # deterministic
 
 
+class LiveDemoTests(unittest.TestCase):
+    """The live demo ("show the whole flow"): one invoice, the Collections agent's reminder, the
+    customer's reply and payment, verification, all after one clock jump."""
+
+    def test_demo_customer_pays_once_and_only_after_a_message(self):
+        import random
+        first = customer_sim.decide("walkthrough", 0, "collection_reminder", 17_900, random.Random(1))
+        self.assertEqual((first["reply"], first["pay"]), (True, [(0, 17_900)]))
+        later = customer_sim.decide("walkthrough", 1, "collection_reminder", 17_900, random.Random(1))
+        self.assertEqual(later["pay"], [])
+
+    def test_whole_flow_runs_after_one_jump_and_the_clock_stays_paused(self):
+        with tempfile.TemporaryDirectory() as folder, \
+                mock.patch.dict(os.environ, {"FINANCEOPS_AGENT_AUTOSEND": "1", "STRIPE_API_KEY": ""}):
+            path = str(Path(folder) / "walk.sqlite3")
+            app = TestClient(create_app(db_path=path, owner_token="t", enable_demo=True))
+            owner = {"Authorization": "Bearer t"}
+            core = FinanceCore(path, simulated_time=True)
+            try:
+                core.set_policy(60, 5, 3, autonomy_rules=DEFAULT_AUTONOMY_RULES,
+                                cadence_days=DEFAULT_CADENCE_DAYS, daily_model_budget_cents=300)
+                due = core.clock()
+                r = app.post("/invoices", headers=owner, json={
+                    "invoice_id": "PUL-DEMO-1", "customer": "Riley Park", "total_cents": 17_900,
+                    "due_at": due, "completion_note": "Booking confirmed: drain cleaning, for Riley Park."})
+                self.assertEqual(r.status_code, 200, r.text)
+                self.assertEqual(app.post("/demo/walkthrough", json={"invoice_id": "PUL-DEMO-1"}).status_code, 401)
+                out = app.post("/demo/walkthrough", headers=owner, json={"invoice_id": "PUL-DEMO-1"}).json()
+                self.assertEqual((out["persona"], out["first_reminder_day"]), ("walkthrough", DEFAULT_CADENCE_DAYS[0]))
+                self.assertFalse(core.clock_status()["playing"])
+                self.assertGreaterEqual(core.clock(), (datetime.fromisoformat(due) + timedelta(days=DEFAULT_CADENCE_DAYS[0])).isoformat())
+                self.assertTrue(core.contact_on_file("PUL-DEMO-1"))  # a demo address was added
+                stopped_at = core.clock()
+                client = ScriptedAgentClient()
+                factory = lambda c: Investigator(c, client, enforce_budget=True)  # noqa: E731
+                for _ in range(8):  # worker rounds, no clock movement
+                    result = run_once(core, SimulatedInbox(path), factory, None,
+                                      lambda c: customer_sim.react(c, None))
+                    self.assertEqual(result["errors"], [])
+                # Paused: the simulated clock only ticks at real speed (no fast-forward).
+                self.assertLess(datetime.fromisoformat(core.clock()) - datetime.fromisoformat(stopped_at), timedelta(minutes=1))
+                case = core.case(FinanceCore.case_id("PUL-DEMO-1"))
+                self.assertEqual(case["state"], "resolved")
+                agent_messages = core.db.execute(
+                    "SELECT COUNT(*) FROM actions WHERE invoice_id='PUL-DEMO-1' AND proposed_by LIKE 'agent:%' "
+                    "AND status='dispatched'").fetchone()[0]
+                self.assertEqual(agent_messages, 1)  # the Collections agent wrote the one reminder
+                stages = [s["stage"] for s in core.case_flow(FinanceCore.case_id("PUL-DEMO-1"))["steps"]]
+                for stage in ("issued", "overdue", "contacted", "customer_replied", "payment_received", "closed_verified"):
+                    self.assertIn(stage, stages)
+            finally:
+                core.close()
+
+
+class ShowcaseMonthTests(unittest.TestCase):
+    """"Run a month" on the Flow board: four chosen customers, and the clock stops by itself."""
+
+    def test_showcase_uses_one_customer_per_story(self):
+        business = generator.generate_reactive(9, customers=4, showcase=True)
+        self.assertEqual([i["persona"] for i in business["invoices"]], customer_sim.SHOWCASE)
+
+    def test_month_pauses_itself_once_every_customer_is_settled(self):
+        with tempfile.TemporaryDirectory() as folder, \
+                mock.patch.dict(os.environ, {"FINANCEOPS_AGENT_AUTOSEND": "1", "STRIPE_API_KEY": ""}):
+            path = str(Path(folder) / "show.sqlite3")
+            core = FinanceCore(path, simulated_time=True)
+            try:
+                out = generator.load_reactive(core, 9, 4, 1, 288, showcase=True)
+                self.assertTrue(out["playing"])
+                self.assertFalse(customer_sim.auto_stop(core))  # nothing issued yet
+                client = ScriptedAgentClient()
+                factory = lambda c: Investigator(c, client, enforce_budget=True)  # noqa: E731
+                days = 0
+                while core.clock_status()["playing"] and days < 40 * 4:
+                    core.advance_simulated_time(6 * 3600)
+                    days += 1
+                    result = run_once(core, SimulatedInbox(path), factory, None,
+                                      lambda c: customer_sim.react(c, None))
+                    self.assertEqual(result["errors"], [])
+                    customer_sim.auto_stop(core)
+                self.assertFalse(core.clock_status()["playing"])
+                self.assertLess(days / 4, 30)  # settled well inside the month
+                cases = [c for c in core.flow()["cases"] if c["invoice_id"].startswith("INV-R9-")]
+                self.assertEqual(len(cases), 4)
+                self.assertTrue(all(c["stage"] == "closed_verified" or c["needs_owner"] for c in cases))
+            finally:
+                core.close()
+
+
 class ReactiveMonthTests(unittest.TestCase):
     """A whole reactive month with scripted agents and template customers."""
 

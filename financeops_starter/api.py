@@ -171,6 +171,15 @@ class DemoRunIn(_Body):
     customers: StrictInt = Field(default=10, ge=1, le=30)
     months: StrictInt = Field(default=1, ge=1, le=3)
     speed: StrictInt = Field(default=144, ge=1, le=7 * 24 * 60)  # 144 = 1 simulated day per 10 s
+    # The Flow board's short run: one customer per story (customer_sim.SHOWCASE) instead of a random mix.
+    showcase: StrictBool = False
+
+
+class WalkthroughIn(_Body):
+    """Live demo: a just-raised invoice plays the whole money flow (Collections agent, reply, Stripe test
+    payment, verification) after the simulated clock jumps to its first reminder day."""
+    invoice_id: str = Field(min_length=1, max_length=64)
+    first_name: Optional[str] = Field(default=None, max_length=40)
 
 
 class ContactIn(_Body):

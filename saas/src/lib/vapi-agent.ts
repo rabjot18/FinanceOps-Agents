@@ -42,7 +42,9 @@ export function assistantBody(b: Business, opts: ToolOpts = {}) {
   const now = `{{"now" | date: "%A, %B %d, %Y, %I:%M %p", "${p.timezone}"}}`;
   const lineNotes = [
     "## On this phone line",
-    "- save_caller_details isn't a tool here. Wherever these instructions say to call it, read the details back to confirm them instead; they're saved automatically when the call ends.",
+    p.demoFlow
+      ? "- save_caller_details isn't a tool here. Wherever these instructions say to call it, don't: the details are saved automatically when the call ends."
+      : "- save_caller_details isn't a tool here. Wherever these instructions say to call it, read the details back to confirm them instead; they're saved automatically when the call ends.",
     ...(transfers ? [] : ["- You can't transfer calls on this line. Take a message and say the team will call back soon."]),
   ].join("\n");
   const prompt = `${lineNotes}\n\n${cfg.general_prompt}`
@@ -81,7 +83,9 @@ export function assistantBody(b: Business, opts: ToolOpts = {}) {
     // Wait out pauses (above all mid-phone-number), and stop the moment the caller speaks, even "okay" or "yeah".
     startSpeakingPlan: { waitSeconds: 0.5, transcriptionEndpointingPlan: { onPunctuationSeconds: 0.35, onNoPunctuationSeconds: 1.3, onNumberSeconds: 1.8 } },
     stopSpeakingPlan: { numWords: 0, voiceSeconds: 0.2, backoffSeconds: 1.0, acknowledgementPhrases: [], interruptionPhrases: ["stop", "wait", "hold on", "hang on", "no", "sorry", "actually", "okay", "ok", "yeah", "excuse me"] },
-    endCallMessage: `Thanks for calling ${p.name || "us"}. Have a lovely day!`,
+    // Demo mode: Maya says the closing line herself (it's in the prompt), so nothing extra plays when she hangs up.
+    // A single space, because an empty value makes Vapi say its default "Goodbye".
+    endCallMessage: p.demoFlow ? " " : `Thanks for calling ${p.name || "us"}. Have a lovely day!`,
     silenceTimeoutSeconds: 30,
     maxDurationSeconds: 900,
     analysisPlan: { summaryPlan: { enabled: true }, structuredDataPlan: { enabled: true, schema: schemaOf(cfg.post_call_analysis_data as Field[]) } },

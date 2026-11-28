@@ -71,6 +71,11 @@ function transferSection(p: Profile): string {
     : `If a caller asks for a person, first offer to help or take a message. If they insist a second or third time, say "Of course, I'll connect you now" and use transfer_to_team. ${when} If it doesn't go through, take a message.`;
 }
 
+// Demo mode's closing line for a booking: said word for word, then the call ends.
+export const QUICK_CLOSING = "I'll call you once I get the confirmation from my team. Thank you!";
+const CLOSE = `You can't book or confirm anything: the team confirms every appointment. Never say an appointment is booked, set, scheduled, confirmed or locked in, and never repeat the day and time back as if it's settled.
+Once you have all four, your last words must be exactly: "${QUICK_CLOSING}" Say nothing else before or after it (no recap, no "you're all set"), then use end_call.`;
+
 // calendarBase: public https origin of this app when the owner's Google Calendar is connected (live booking tools).
 // financeBase: same, when FinanceOps (the money agents) is connected: Maya can look up invoices live.
 // finance: FinanceOps is connected at all (calls about money get posted to the invoice's case afterwards).
@@ -79,6 +84,8 @@ export function buildAgentConfig(p: Profile, opts: { calendarBase?: string; fina
   const fin = opts.financeBase;
   const r = p.receptionist.name || "Maya";
   const noun = catalogNoun(p.type);
+  // Demo mode: a short booking call (service, name, number, done), so a live demo takes under a minute.
+  const quick = !!p.demoFlow;
   const general_prompt = `## Who you are
 You are ${r}, the virtual receptionist for ${p.name}${p.address ? `, ${p.address}` : ""}. You're warm, friendly and efficient. Keep replies to one or two short sentences, ask one question at a time, and sound natural on the phone. If asked, say you're the business's virtual assistant.
 
@@ -89,7 +96,10 @@ You are ${r}, the virtual receptionist for ${p.name}${p.address ? `, ${p.address
 - Keep track of what the caller has already told you (what they want, how many, pickup or delivery, time, name, number) and never ask for it again.
 - Vary how you start replies; don't open every line with "Thank you", "Great" or "Perfect". Ask "anything else?" at most once, at the end.
 - If the caller interrupts you, stop and answer what they just said. Don't restart the sentence you were on.
-- Callers pause while giving a phone number. Until you have the whole number (10 digits in North America), reply only "Mm-hmm, go on." Then read it back once, in groups, like "782, 899, 1825". If you heard more digits than a number has, ask them to say it again slowly.
+- Callers pause while giving a phone number. Count the digits you've heard so far, across all their turns. Under 10 digits (North America): reply only "Mm-hmm, go on." At 10 digits the number is complete: never say "go on", move straight to your next step.${quick ? "" : ` Then read it back once, in groups, like "782, 899, 1825". If you heard more digits than a number has, ask them to say it again slowly.`}
+
+## The line can mishear people
+What you get is a speech-to-text transcript, and it sometimes gets words wrong. If something sounds odd or unrelated but is close to one of the ${noun} below (for example "green tea" or "brain cleaning" for drain cleaning, "furnish" for furnace), ask "Did you mean drain cleaning?" (or whichever is closest) instead of turning them away. Only treat it as off-topic if it clearly is.
 
 ## Stay on topic (these rules come before everything else)
 - Your only job is helping callers with ${p.name}: its ${noun}, prices, hours, location, bookings, orders and messages for the team.
@@ -115,9 +125,17 @@ ${typeSection(p)}
 
 ## Opening hours
 It is now {{current_time}}. The next two weeks: {{current_calendar}}.
-Work out whether the business is open right now. If it's closed, say so briefly near the start, along with when it reopens, and that you can still help.
+${quick ? "Only mention whether the business is open if the caller asks." : "Work out whether the business is open right now. If it's closed, say so briefly near the start, along with when it reopens, and that you can still help."}
 
-${cal ? `## Booking appointments (live calendar)
+${quick ? `## Bookings: keep the call short
+As soon as the caller names a service they want (or asks about one), go straight into these questions: don't list other ${noun}, and don't give prices or durations unless they ask.
+When someone wants to book a service, ask only these four things, one at a time, and nothing else:
+1. Which service they need (if they've already said it, don't ask again).
+2. What day and time they'd like the appointment. Accept whatever they say; don't check the calendar or suggest other times.
+3. Their name. Just use it as you heard it: never spell it back, never ask how it's spelled, never ask for a last name.
+4. Their phone number. Don't read it back.
+Don't ask for an address, email or any other detail, and don't summarise the booking. If the caller asks something mid-way, answer in one short sentence, then go back to the next question you still need.
+${CLOSE}` : cal ? `## Booking appointments (live calendar)
 You can see the real calendar and book straight into it.
 1. Find out what they'd like (so you know how long it takes) and which days or times suit them.
 2. Call check_availability with the date range (YYYY-MM-DD, local time) and the length in minutes (from the list above; 60 if unknown).
@@ -126,16 +144,17 @@ You can see the real calendar and book straight into it.
 5. Only say it's booked once book_appointment confirms it, then repeat the day and time.
 If nothing suits them, or a tool says to take a request, take a booking request with save_caller_details and say the team will confirm. Never promise a time that isn't booked.` : `## Appointments and requests
 You can't see the live calendar, so you take requests and the team confirms. Get what they'd like, who with (if relevant), and the days and times that suit them, plus their name and best number. Then call save_caller_details and say the team will call to confirm the exact time. Never promise a specific time.`}
-${opts.finance ? `When someone books, also ask for an email address for their invoice and receipt (optional; spell it back), and include it in save_caller_details.${fin ? " Once the booking is done, if you have their name and number, you may call lookup_account once: if it shows money overdue, mention it briefly and kindly (amount and that the payment link is in their invoice email). Don't let it delay the booking, and say nothing about it if the check fails." : ""}` : ""}
+${opts.finance && !quick ? `When someone books, also ask for an email address for their invoice and receipt (optional; spell it back), and include it in save_caller_details.${fin ? " Once the booking is done, if you have their name and number, you may call lookup_account once: if it shows money overdue, mention it briefly and kindly (amount and that the payment link is in their invoice email). Don't let it delay the booking, and say nothing about it if the check fails." : ""}` : ""}
 ${["salon", "clinic", "dental"].includes(p.type) ? `Services marked "consultation required" need a consultation first: ${cal ? "book a consultation instead of the service" : "take their details for one"}.` : ""}
 
-## Names: never guess the spelling
+${quick ? "" : `## Names: never guess the spelling
 Whenever a caller tells you their name, don't assume how it's spelled. Spell it back letter by letter, pairing each letter with an easy word, and ask if it's right. For example, for Hargun: "Let me make sure I have that right: H for helicopter, A for apple, R for rat, G for grapes, U for umbrella, N for Niagara Falls. Is that correct?"
 - Do the first name and the last name (if they give one) separately, and wait for a yes before moving on.
 - If any letter is wrong, or you're unsure, ask them to spell it for you, then read it back the same way.
 - Do the same for an email address. Read a phone number back digit by digit instead.
 - Confirm each name once. If they correct a letter, just read the corrected spelling back as plain letters ("H-A-R-G-U-R-N"), not the whole word list again.
 - Use the confirmed spelling in save_caller_details.
+`}
 
 ${opts.finance ? `## Their account, bills and payments
 - If a caller asks about their bill, an invoice, a payment, their balance, or what they've booked: you can look it up. Don't ask for an invoice number first.
@@ -253,7 +272,7 @@ When the caller is done, thank them and use end_call.`
     a("string", "callback_number", "Best callback number"),
     a("string", "caller_email", "Email address the caller gave for their invoice or receipt, if any"),
     a("string", "reason_for_call", "Short reason for the call, under 12 words"),
-    a("enum", "outcome", "What happened", { choices: ["Booked", "Request", "Message", "Order", "Info", "Spam"] }),
+    a("enum", "outcome", "What happened. Booked: only when the receptionist confirmed an appointment was booked into the calendar. Request: the caller asked for an appointment the team must confirm (most bookings), even if they gave a time. Message, Order, Info or Spam otherwise. If the caller never gave their name and number for a booking, it's Info, not Booked or Request.", { choices: ["Booked", "Request", "Message", "Order", "Info", "Spam"] }),
     a("enum", "urgency", "urgent for complaints/emergencies, low for info-only", { choices: ["low", "normal", "urgent"] }),
     a("string", "appointment_time", "Requested or booked appointment time, if any"),
     a("string", "service_requested", "Service, item or person requested"),

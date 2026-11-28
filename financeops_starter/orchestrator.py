@@ -148,7 +148,10 @@ def _cadence_step(core, row, day, policy, job_id):
                        or core.has_unreviewed_evidence(invoice_id)
                        # Milestone 6: a reminder already went unanswered, so the next
                        # one is the Collections agent's call (tone, timing, or the owner).
-                       or (core.reminders_sent(invoice_id) > 0 and core.sim_customer(invoice_id)))
+                       or (core.reminders_sent(invoice_id) > 0 and core.sim_customer(invoice_id))
+                       # Live demo ("show the whole flow"): the Collections agent writes even the
+                       # first reminder, so the demo shows a message Claude wrote, not a template.
+                       or core.sim_persona(invoice_id) == "walkthrough")
     if needs_judgement:
         # A partial payment, a customer reply or a new document: not routine,
         # the agent (or, without a model budget, the owner) looks first.

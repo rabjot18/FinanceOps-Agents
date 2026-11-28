@@ -2217,6 +2217,12 @@ class FinanceCore:
         return self.db.execute("SELECT 1 FROM sim_customers WHERE invoice_id=?",
                                (invoice_id,)).fetchone() is not None
 
+    def sim_persona(self, invoice_id):
+        """The hidden persona of a simulated customer, or None (demo only; no agent tool reads it)."""
+        row = self.db.execute("SELECT persona FROM sim_customers WHERE invoice_id=?",
+                              (invoice_id,)).fetchone()
+        return row["persona"] if row else None
+
     def schedule_follow_up(self, case_id, run_id, days, reason_label):
         """Milestone 6: the collections agent asks to look at the case again
         later. One per run; the job ID comes from the run, so replays add nothing."""

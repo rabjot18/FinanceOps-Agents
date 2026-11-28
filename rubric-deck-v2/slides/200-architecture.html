@@ -1,0 +1,71 @@
+<!-- Solution: the three agents in brief, plus the tech stack. Kept deliberately light; technical detail lives in the notes for Q&A.
+     Step 0: headline + one-line summary + the three agent cards. Step 1: the tech stack row. -->
+<section class="slide" data-id="arch" data-title="Solution" data-min="0.75" data-steps="1">
+  <div class="kicker">Solution · how it works</div>
+  <h2>Three agents, <em>one rule</em></h2>
+  <p class="lead ar-lead intro" style="--d:.15s"><b>Maya</b> answers the phone. Three tool-using agents follow every invoice.</p>
+
+  <div class="ar-cards">
+    <div class="ar-card intro" style="--d:.3s">
+      <h3>Collections</h3>
+      <p>Writes each reminder and plans the next follow-up.</p>
+    </div>
+    <div class="ar-card intro" style="--d:.45s">
+      <h3>Disputes</h3>
+      <p>Weighs the evidence and recommends a decision.</p>
+    </div>
+    <div class="ar-card intro" style="--d:.6s">
+      <h3>Briefing</h3>
+      <p>A 7am summary: calls, money owed, what needs you.</p>
+    </div>
+  </div>
+
+  <div class="ar-stack" data-step="1" data-anim="up">
+    <div class="label">Built with</div>
+    <div class="ar-chips">
+      <span>Python · FastAPI</span>
+      <span>Next.js · React</span>
+      <span>AI calling agent · ElevenLabs</span>
+      <span>Twilio</span>
+      <span>Stripe</span>
+      <span>Evals · 329 tests</span>
+      <span>Security guardrails</span>
+    </div>
+  </div>
+
+  <div class="callout ar-rule intro" style="--d:.8s"><span>The rule: agents <b>propose</b>, code decides <b>what's allowed</b>.</span></div>
+  <div class="ar-facts intro" style="--d:.95s">
+    <div><b>Design pattern</b><span>Code orchestrator → tool-using agents → policy gate → human approval</span></div>
+    <div><b>Model choice</b><span>Fast, low-latency model for live calls · careful reasoning model for money decisions</span></div>
+    <div><b>Trade-off</b><span>More engineering, but every action is testable · synthetic data and test payments today</span></div>
+  </div>
+
+  <aside class="notes">
+    <p><b>Step 0:</b> "Maya answers the phone. Behind her, three agents follow every invoice: Collections writes the reminders, Disputes recommends what to do, and Briefing sends Sam a summary each morning. And one rule: the agents only propose, code decides what's allowed. Our design pattern: a code orchestrator hands judgement to tool-using agents, and a policy gate decides. The trade-off is more engineering, but every action is testable. Our limit today: synthetic data and test payments, which the pilot fixes."</p>
+    <p><b>Step 1:</b> "We built it in Python and FastAPI, with a voice AI calling agent on Twilio numbers, Stripe for payments, and evals and security guardrails around every agent."</p>
+    <p class="ask"><b>How it fits together:</b> a customer calls → Maya on Vapi or Retell (Deepgram hears, an OpenAI model thinks, ElevenLabs speaks) → Pulse, our Next.js app, books the job → FinanceOps, our FastAPI service, opens a case. A worker runs every few seconds: an orchestrator in plain code calls the agents only for judgement, then a policy gate (limits, disputes, kill switch, spend caps) and an outbox that sends exactly once. A Stripe payment closes the case.</p>
+    <p class="ask"><b>Why agents at all?</b> Routine reminders need no model; code sends them. Agents earn their place on messy cases: reading a customer's reply, weighing a dispute, choosing the next step and when to look again.</p>
+    <p class="ask"><b>Agent loop:</b> hand-written on the Anthropic SDK, 8 typed tools on one case, at most 12 tool calls and 5 minutes, at most 2 replans before the owner is asked. Agents can't approve, pay or touch another case.</p>
+    <p class="ask"><b>Why two model providers?</b> Voice needs very low latency, so Maya uses the voice platform's fast OpenAI model. Money decisions need careful judgement, so they run on Claude.</p>
+    <p class="tiny">Sources (code, checked 2026-11-27): financeops_starter/core.py (AGENTS: collections, disputes, briefing), agent.py (tools and limits), saas/src/lib/vapi-agent.ts and retell.ts (voice stack), saas/package.json, financeops_starter/requirements.txt, saas/src/app/api/golive/route.ts (Twilio numbers), saas/src/lib/whatsapp.ts (Twilio WhatsApp), saas/src/lib/vapi-agent.ts (ElevenLabs voice). Model names are disclosed on the evidence slide.</p>
+  </aside>
+</section>
+
+<style>
+[data-id="arch"] .ar-lead{position:absolute;left:140px;right:140px;top:262px;font-size:36px;color:var(--muted)}
+[data-id="arch"] .ar-lead b{color:var(--text)}
+[data-id="arch"] .ar-cards{position:absolute;left:140px;right:140px;top:372px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px}
+[data-id="arch"] .ar-card{height:226px;border-radius:24px;background:var(--bg-2);border:1px solid rgba(63,193,184,.4);border-top:6px solid var(--teal-hi);padding:32px 38px}
+[data-id="arch"] .ar-who{font-family:var(--display);font-size:22px;letter-spacing:.1em;text-transform:uppercase;color:var(--teal-hi);font-weight:600}
+[data-id="arch"] .ar-card h3{font-family:var(--display);font-size:54px;margin:0 0 14px}
+[data-id="arch"] .ar-card p{font-size:32px;line-height:1.35;color:var(--muted)}
+[data-id="arch"] .ar-stack{position:absolute;left:140px;right:140px;top:870px;display:flex;align-items:flex-start;gap:30px}
+[data-id="arch"] .ar-stack .label{color:var(--copper-hi);white-space:nowrap;margin-top:10px}
+[data-id="arch"] .ar-chips{display:flex;flex-wrap:wrap;gap:10px}
+[data-id="arch"] .ar-rule{position:absolute;left:140px;right:140px;top:614px;justify-content:center;font-size:32px;padding:12px 28px}
+[data-id="arch"] .ar-facts{position:absolute;left:140px;right:140px;top:712px;display:flex;flex-direction:column;gap:8px}
+[data-id="arch"] .ar-facts div{display:grid;grid-template-columns:270px minmax(0,1fr);gap:16px;font-size:24px;line-height:1.3;color:var(--muted)}
+[data-id="arch"] .ar-facts b{font-family:var(--display);font-size:22px;letter-spacing:.08em;text-transform:uppercase;color:var(--teal-hi);padding-top:2px}
+[data-id="arch"] .ar-chips span{font-size:24px;padding:8px 16px;border-radius:14px;background:var(--bg-2);border:1px solid var(--line);white-space:nowrap}
+[data-id="arch"] .ar-chips i{font-style:normal;font-size:22px;color:var(--muted);margin-right:10px;text-transform:uppercase;letter-spacing:.08em}
+</style>

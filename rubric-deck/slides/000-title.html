@@ -1,0 +1,69 @@
+<!-- Title. Ambient: a calm voice waveform whose energy flows right as a stream of dots
+     (a call turning into money). Seeded, respects warp(). -->
+<section class="slide bare flat" data-id="title" data-title="Title" data-min="0.25">
+  <canvas class="fill ti-cv"></canvas>
+  <div class="fill ti-vignette"></div>
+  <div class="grow vcenter ti-inner">
+    <div class="kicker intro" style="--d:.1s">CBC 2026 · Grand Finale · FinanceOps for small businesses</div>
+    <h1 class="ti-h1"><span class="ti-w intro" style="--d:.25s">Pick up every call.</span><br><span class="ti-w ti-hi intro" style="--d:.6s">Follow every invoice.</span></h1>
+    <div class="lead intro" style="--d:1s"><strong>Maya</strong> answers the phone. The <strong>Money agents</strong> follow each invoice until it's actually paid. The owner only steps in to decide.</div>
+  </div>
+  <div class="ti-brand intro" style="--d:1.3s"><img src="assets/mark.svg" alt=""><span>FinanceOps</span></div>
+  <div class="ti-team intro" style="--d:1.5s"><span class="ti-tn">AI Titans</span><span class="ti-names">Rabjot Kaur · Hargun Kaur</span></div>
+
+  <aside class="notes">
+    <p><b>Open:</b> "Hi, we're AI Titans: I'm Rabjot, and this is Hargun. We built FinanceOps for small businesses: one assistant that answers the phone and follows every invoice until it's paid."</p>
+  </aside>
+</section>
+
+<style>
+.ti-vignette{pointer-events:none;background:
+  radial-gradient(1200px 820px at 22% 52%,rgba(3,22,27,.95) 0%,rgba(3,22,27,.62) 45%,rgba(3,22,27,0) 74%),
+  linear-gradient(180deg,rgba(3,22,27,.5),transparent 18%,transparent 82%,rgba(3,22,27,.6))}
+.ti-h1{font-size:128px;line-height:1.04;margin-bottom:26px;letter-spacing:-.015em}
+.ti-w{display:inline-block}
+.ti-hi{background:linear-gradient(100deg,var(--teal-hi) 0%,#9BE3DA 45%,var(--copper-hi) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 40px rgba(63,193,184,.28));padding-right:10px}
+[data-id="title"] .lead{max-width:1250px}
+.ti-brand{position:absolute;right:140px;top:96px;display:flex;align-items:center;gap:20px;font-family:var(--display);font-size:40px;font-weight:700;letter-spacing:.01em}
+.ti-team{position:absolute;left:140px;bottom:110px;display:flex;align-items:baseline;gap:28px;font-size:30px;color:var(--muted)}
+.ti-tn{font-family:var(--display);font-weight:700;color:var(--copper-hi);letter-spacing:.06em;text-transform:uppercase;font-size:28px}
+.ti-brand img{height:68px;width:68px}
+</style>
+
+<script>
+(function () {
+  // Waveform bars on the right half; dots stream from them to the right edge.
+  var dots;
+  function init() {
+    var r = Deck.util.rng(11); dots = [];
+    for (var i = 0; i < 90; i++) dots.push({ x: r(), y: (r() - .5), sp: .04 + r() * .05, s: 2 + r() * 3.2, c: r() < .7 ? 'teal' : 'copper', ph: r() * 6.28 });
+  }
+  function draw(ctx, t) {
+    ctx.clearRect(0, 0, ctx.W, ctx.H);
+    var teal = Deck.util.css('--teal-hi'), copper = Deck.util.css('--copper-hi'), s = t / 1000;
+    var cy = 860, x0 = 1060;
+    for (var b = 0; b < 13; b++) {
+      var h = 40 + 150 * Math.abs(Math.sin(s * 1.3 + b * .55)) * (1 - Math.abs(b - 6) / 8);
+      ctx.fillStyle = b === 6 ? copper : teal; ctx.globalAlpha = .55;
+      var x = x0 + b * 20;
+      ctx.beginPath(); ctx.roundRect(x, cy - h / 2, 9, h, 4.5); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    dots.forEach(function (d) {
+      var p = (d.x + s * d.sp) % 1, x = x0 + 270 + p * (1920 - x0 - 270);
+      var y = cy + d.y * 150 * (0.35 + p) + Math.sin(s * 1.2 + d.ph) * 10;
+      ctx.fillStyle = d.c === 'teal' ? teal : copper; ctx.globalAlpha = .7 * Math.min(1, p * 5) * (1 - p * .5);
+      ctx.beginPath(); ctx.arc(x, y, d.s, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+  }
+  Deck.register('title', {
+    enter: function (el, api) {
+      init();
+      var ctx = Deck.util.canvas(el.querySelector('.ti-cv'), 1920, 1080), warp = Deck.util.warp();
+      api.loop(function (t) { draw(ctx, t + warp); });
+    }
+  });
+})();
+</script>

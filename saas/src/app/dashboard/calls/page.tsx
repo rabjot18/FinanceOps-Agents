@@ -1,9 +1,6 @@
-import { businessFor, requireUser } from "@/lib/auth";
-import { listCalls } from "@/lib/calls";
-import { CallBrowser } from "@/components/Dashboard";
+import { redirect } from "next/navigation";
 
-export default async function CallsPage() {
-  const u = await requireUser();
-  const b = businessFor(u.id);
-  return <CallBrowser calls={listCalls(b.id)} mode="inbox" agentName={b.profile.receptionist.name} timezone={b.profile.timezone} />;
+// "Needs you" is now part of My decisions (calls to return). Old links land there.
+export default function CallsPage() {
+  redirect("/dashboard/decisions?tab=calls");
 }

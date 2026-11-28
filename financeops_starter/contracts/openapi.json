@@ -1812,6 +1812,11 @@
             "title": "Seed",
             "type": "integer"
           },
+          "showcase": {
+            "default": false,
+            "title": "Showcase",
+            "type": "boolean"
+          },
           "speed": {
             "default": 144,
             "maximum": 10080.0,
@@ -4035,6 +4040,74 @@
           "verified_at"
         ],
         "title": "Verification",
+        "type": "object"
+      },
+      "WalkthroughIn": {
+        "additionalProperties": false,
+        "description": "Live demo: a just-raised invoice plays the whole money flow (Collections agent, reply, Stripe test\npayment, verification) after the simulated clock jumps to its first reminder day.",
+        "properties": {
+          "first_name": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Name"
+          },
+          "invoice_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Invoice Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "invoice_id"
+        ],
+        "title": "WalkthroughIn",
+        "type": "object"
+      },
+      "WalkthroughOut": {
+        "additionalProperties": false,
+        "properties": {
+          "clock": {
+            "title": "Clock",
+            "type": "string"
+          },
+          "first_reminder_day": {
+            "title": "First Reminder Day",
+            "type": "integer"
+          },
+          "invoice_id": {
+            "title": "Invoice Id",
+            "type": "string"
+          },
+          "jumped_hours": {
+            "title": "Jumped Hours",
+            "type": "number"
+          },
+          "persona": {
+            "title": "Persona",
+            "type": "string"
+          },
+          "simulated": {
+            "default": true,
+            "title": "Simulated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "invoice_id",
+          "persona",
+          "first_reminder_day",
+          "jumped_hours",
+          "clock"
+        ],
+        "title": "WalkthroughOut",
         "type": "object"
       },
       "WorkerResult": {
@@ -7206,6 +7279,106 @@
           }
         },
         "summary": "Demo Settlement",
+        "tags": [
+          "demo: synthetic events"
+        ]
+      }
+    },
+    "/demo/walkthrough": {
+      "post": {
+        "description": "Live demo (\"show the whole flow\"): the invoice's customer becomes a simulated customer who pays\nafter the first reminder, and the SIMULATED clock jumps to that reminder day and stays paused. The\nworker then runs the paid Collections agent, so this needs the owner token.",
+        "operationId": "demo_walkthrough_demo_walkthrough_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalkthroughIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalkthroughOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Owner authentication required"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict: the case changed or the ID is used; refetch, never retry blindly"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Invalid input"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unavailable: database busy, owner token or model client not configured"
+          }
+        },
+        "summary": "Demo Walkthrough",
         "tags": [
           "demo: synthetic events"
         ]

@@ -1,0 +1,93 @@
+<!-- Business model (last slide; stays up during Q&A). Step 1: proposed plans. Step 2: where $199 goes, to scale,
+     from measured agent costs and published voice estimates. Step 3: the payback line and go-to-market. -->
+<section class="slide" data-id="business-model" data-title="Business model" data-min="0.38" data-steps="2">
+  <div class="kicker">Business model · proposed pricing</div>
+  <h2>Paid for by <em>one saved job</em></h2>
+
+  <div class="bm-plans">
+    <div class="bm-plan intro" style="--d:.2s">
+      <div class="bm-ph"><div><div class="label">Front desk</div><p>Maya answers, books and takes messages</p></div><div class="bm-price"><b>$99</b><span>/ month</span></div></div>
+    </div>
+    <div class="bm-plan bm-full intro" style="--d:.35s">
+      <div class="bm-ph"><div><div class="label">Front desk + Money <i>Full loop</i></div><p>+ invoices, pay links, Money agents, 7am email</p></div><div class="bm-price"><b>$199</b><span>/ month</span></div></div>
+    </div>
+    <div class="bm-incl intro" style="--d:.5s">Both include 300 voice minutes, then $0.25 a minute. CAD.</div>
+  </div>
+
+  <div class="bm-econ" data-step="1" data-anim="up">
+    <div class="label">Where $199 goes · to scale</div>
+    <div class="bm-bar"><i class="v"></i><i class="a"></i><i class="m"></i></div>
+    <div class="bm-legend">
+      <div><s class="v"></s><span>Voice: 300 min × ~13¢</span><b>$39</b></div>
+      <div><s class="a"></s><span>AI agents: 200 decisions × 1.5¢</span><b>$3</b></div>
+      <div><s class="m"></s><span>Left over</span><b>$157</b></div>
+    </div>
+    <div class="bm-margin"><b class="bm-pc">79</b><span>%<br><em>margin on direct costs</em></span></div>
+  </div>
+
+  <div class="bm-bottom">
+    <div class="callout bm-pay" data-step="2" data-anim="up"><span>One emergency call-out (<b>$249</b>) pays for the month.</span></div>
+    <div class="callout copper bm-gtm" data-step="2" data-anim="up" style="transition-delay:.15s"><span>Sold through <b>agencies</b> and <b>bookkeepers</b> who already serve trades.</span></div>
+  </div>
+
+  <aside class="notes">
+    <p><b>Step 0:</b> "We charge a subscription: $99, or $199 for the full loop."</p>
+    <p><b>Step 1:</b> "It costs about $42 a month to run; an agent decision costs us a cent and a half."</p>
+    <p><b>Step 2:</b> "One saved emergency call pays for Sam's month. Thank you. We'd love your questions."</p>
+    <p class="ask"><b>If someone asks, are these prices validated?</b> No. They're our proposal; the pilot tests them. They're for one location and include 300 voice minutes. On the $99 plan, voice is still about $39, so the margin is about 60%.</p>
+    <p class="ask"><b>What's not in the 79%:</b> hosting, support and payment processing. Stripe's card fees are paid by the business, as with any card payment. Phone number rental is a few dollars a month.</p>
+    <p class="ask"><b>Why agencies and bookkeepers?</b> We already built an agency build kit (one folder per client, research, tested deploy) in this repo, and bookkeepers see the late-payment pain first.</p>
+    <p class="ask"><b>Competition:</b> AI receptionists stop when the call ends; accounting tools wait for someone to type in what the customer said. We connect the call to the invoice and follow it until it's paid, inside the owner's rules.</p>
+    <p class="ask"><b>Cheaper to run?</b> The decision model is one setting. Routine reminders already use no model at all.</p>
+    <p class="tiny">Sources: agent decision ≈1.46¢ = 20.47¢ over 14 Claude Opus 5.5 calls (collections 11, disputes 3) in financeops_starter/demo.sqlite3 model_usage, 2026-11-27. Briefing ≈0.08¢ (114 Haiku 5.5 calls, 9.45¢), left out of the bar (≈2¢ a month). Voice: Vapi platform $0.05/min plus speech, model and telephony, estimated $0.08–0.13/min all in by third parties (Retell blog "Revealing Vapi AI pricing", Activepieces "Vapi pricing 2026"), checked 2026-11-27; we used the top of the range. Assumed usage: 300 minutes and 200 agent decisions a month. $249 = Maple Comfort's emergency call-out price (synthetic business). Prices are a proposal, not tested with customers.</p>
+  </aside>
+</section>
+
+<style>
+[data-id="business-model"] .bm-plans{position:absolute;left:140px;top:290px;width:790px;display:flex;flex-direction:column;gap:24px}
+[data-id="business-model"] .bm-plan{border-radius:22px;background:var(--bg-2);border:1px solid var(--line);padding:30px 34px;height:190px;display:flex;align-items:center}
+[data-id="business-model"] .bm-ph{display:flex;align-items:center;justify-content:space-between;gap:26px;width:100%}
+[data-id="business-model"] .bm-plan .label{font-size:24px;color:var(--text)}
+[data-id="business-model"] .bm-plan .label i{font-style:normal;font-size:19px;color:var(--bg);background:var(--teal-hi);padding:4px 12px;border-radius:999px;margin-left:10px;letter-spacing:.1em;vertical-align:middle;white-space:nowrap}
+[data-id="business-model"] .bm-plan p{font-size:26px;line-height:1.35;color:var(--muted);margin-top:10px}
+[data-id="business-model"] .bm-price{text-align:right;white-space:nowrap}
+[data-id="business-model"] .bm-price b{font-family:var(--display);font-size:86px;line-height:1;display:block}
+[data-id="business-model"] .bm-price span{font-size:23px;color:var(--muted)}
+[data-id="business-model"] .bm-full{border:2px solid rgba(63,193,184,.65);box-shadow:0 0 60px rgba(63,193,184,.12)}
+[data-id="business-model"] .bm-full .bm-price b{color:var(--teal-hi)}
+[data-id="business-model"] .bm-incl{font-size:24px;color:var(--muted);padding-left:6px}
+
+[data-id="business-model"] .bm-econ{position:absolute;left:990px;right:140px;top:290px;height:470px;border-radius:22px;background:var(--bg-2);border:1px solid var(--line);padding:30px 36px}
+[data-id="business-model"] .bm-bar{display:flex;height:64px;border-radius:12px;overflow:hidden;margin:20px 0 22px;background:rgba(189,201,195,.08)}
+[data-id="business-model"] .bm-bar i{display:block;height:100%;width:0;transition:width 1.1s var(--ease)}
+[data-id="business-model"] .bm-bar .v{background:var(--copper-hi)}
+[data-id="business-model"] .bm-bar .a{background:var(--teal-hi);transition-delay:.25s}
+[data-id="business-model"] .bm-bar .m{background:var(--c3);opacity:.85;transition-delay:.5s}
+[data-id="business-model"].s1 .bm-bar .v{width:19.6%}
+[data-id="business-model"].s1 .bm-bar .a{width:1.5%}
+[data-id="business-model"].s1 .bm-bar .m{width:78.9%}
+[data-id="business-model"] .bm-legend>div{display:flex;align-items:center;gap:16px;font-size:26px;padding:7px 0}
+[data-id="business-model"] .bm-legend s{width:22px;height:22px;border-radius:6px;flex:none}
+[data-id="business-model"] .bm-legend s.v{background:var(--copper-hi)} [data-id="business-model"] .bm-legend s.a{background:var(--teal-hi)} [data-id="business-model"] .bm-legend s.m{background:var(--c3)}
+[data-id="business-model"] .bm-legend span{flex:1;color:var(--muted)}
+[data-id="business-model"] .bm-legend b{font-family:var(--display);font-size:30px;font-variant-numeric:tabular-nums}
+[data-id="business-model"] .bm-margin{display:flex;align-items:center;gap:14px;margin-top:14px}
+[data-id="business-model"] .bm-margin b{font-family:var(--display);font-size:92px;line-height:1;color:var(--c3);font-variant-numeric:tabular-nums}
+[data-id="business-model"] .bm-margin span{font-family:var(--display);font-size:40px;color:var(--c3);line-height:1}
+[data-id="business-model"] .bm-margin em{font-style:normal;font-family:var(--body);font-size:24px;color:var(--muted)}
+
+[data-id="business-model"] .bm-bottom{position:absolute;left:140px;right:140px;top:812px;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:34px}
+[data-id="business-model"] .bm-bottom .callout{font-size:30px;padding:20px 28px}
+[data-id="business-model"].s2 .bm-plan,[data-id="business-model"].s2 .bm-econ{opacity:.7;transition:opacity .5s var(--ease)}
+</style>
+
+<script>
+Deck.register('business-model', {
+  step: function (el, n, api, info) {
+    var b = el.querySelector('.bm-pc');
+    if (n < 1) { b.textContent = '0'; return; }
+    if (info.forward && n === 1 && !info.snap) api.after(500, function () { Deck.util.countTo(api, b, 79, 1000); });
+    else b.textContent = '79';
+  }
+});
+</script>

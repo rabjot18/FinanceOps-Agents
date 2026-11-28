@@ -531,7 +531,7 @@ def load(core, seed, months=6, customers=25):
 REACTIVE_TERMS_DAYS = (2, 3, 4, 5, 6)  # short terms, so the story starts within minutes
 
 
-def generate_reactive(seed, customers=10, months=1, start=None):
+def generate_reactive(seed, customers=10, months=1, start=None, showcase=False):
     """A business whose customers REACT to what is sent (customer_sim.py).
 
     Only the opening events are pre-written: invoice, contact, contract, and
@@ -545,7 +545,7 @@ def generate_reactive(seed, customers=10, months=1, start=None):
     maple = demo_business() == "maple"
     rng = random.Random(f"{'maple' if maple else 'reactive'}:{seed}")
     people = _maple_customers(rng, customers) if maple else _customers(rng, customers)
-    personas = customer_sim.assign_personas(rng, customers)
+    personas = customer_sim.assign_personas(rng, customers, showcase)
     events, invoices = [], []
 
     def at(days, minutes=0, seconds=0):
@@ -609,7 +609,7 @@ def generate_reactive(seed, customers=10, months=1, start=None):
             "events": events}
 
 
-def load_reactive(core, seed, customers=10, months=1, speed=144):
+def load_reactive(core, seed, customers=10, months=1, speed=144, showcase=False):
     """Schedule a reactive business at the current simulated time and press
     play. Repeating the same seed adds nothing (event dedupe). Returns
     schemas.DemoRunOut."""
@@ -617,7 +617,7 @@ def load_reactive(core, seed, customers=10, months=1, speed=144):
         prior = core.db.execute("SELECT MIN(created_at) FROM sim_customers WHERE seed=?",
                                 (seed,)).fetchone()[0]
     start = prior or _parse_start(core.clock()).isoformat()
-    business = generate_reactive(seed, customers, months, start)
+    business = generate_reactive(seed, customers, months, start, showcase)
     if core.policy() is None:
         core.set_policy(60, 5, 3, autonomy_rules=DEFAULT_AUTONOMY_RULES,
                         cadence_days=DEFAULT_CADENCE_DAYS, daily_model_budget_cents=300,
