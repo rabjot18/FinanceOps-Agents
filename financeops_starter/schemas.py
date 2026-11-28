@@ -135,6 +135,7 @@ class InvoiceOut(_Out):
     state: Literal["open", "needs_information", "resolved"]
     due_at: Optional[str]
     case_id: Optional[str] = None
+    customer_phone: Optional[str] = None
 
 
 class EvidenceOut(_Out):
@@ -460,6 +461,7 @@ class WorkspaceOut(_Out):
     jobs: List[JobOut]  # pending or running only
     policy: Optional[PolicyOut]
     contact_on_file: bool
+    contact_email: Optional[str] = None
     sending_enabled: bool
     reminders_sent: int
     escalations: List[EscalationOut]  # newest first, open and resolved
@@ -477,6 +479,17 @@ class EvidenceListOut(_Out):
 class ReplyOut(_Out):
     evidence: List[EvidenceOut]
     case: CaseOut
+
+
+class PaymentLinkOut(_Out):
+    """The invoice's active Stripe payment link (TEST mode: no real money moves)."""
+    invoice_id: str
+    provider: Literal["stripe"]
+    url: str
+    amount_cents: int
+    currency: str
+    created_at: str
+    test_mode: bool = True
 
 
 class InboxMessage(_Out):
@@ -669,6 +682,15 @@ class OutcomesOut(_Out):
     narrative: Optional[BriefingOut]  # the reporter's latest briefing, if any
     now: str
     simulated_time: bool
+
+
+class WalkthroughOut(_Out):
+    invoice_id: str
+    persona: str
+    first_reminder_day: int
+    jumped_hours: float
+    clock: str
+    simulated: bool = True
 
 
 class DemoRunOut(_Out):

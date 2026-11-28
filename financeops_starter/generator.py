@@ -70,6 +70,65 @@ _SERVICES = (("monthly office cleaning", 45_000, 380_000),
              ("deep-clean and floor refinishing", 90_000, 700_000))
 _TERMS_DAYS = (15, 30, 30, 30, 45)
 
+# --- the plumbing company (FINANCEOPS_DEMO_BUSINESS=maple) -------------------
+# The same reactive month, told for Maple Comfort Heating & Plumbing: households instead of companies,
+# Maple's own services at Maple's own prices (the catalog the phone receptionist quotes), and a phone
+# number per customer so the receptionist can verify them by name and phone. Every rule is unchanged:
+# personas, terms, amounts caps, the one large invoice over the automatic limit, invoice numbering.
+
+MAPLE_COMPANY = "Maple Comfort Heating & Plumbing"
+# (service, lowest and highest invoice in cents): flat-rate visits at their list price, repairs with parts.
+_MAPLE_SERVICES = (("Furnace tune-up", 12_900, 12_901),
+                   ("AC tune-up", 11_900, 11_901),
+                   ("Furnace repair", 14_900, 64_900),
+                   ("Water heater repair", 18_900, 42_900),
+                   ("Drain cleaning", 17_900, 22_901),
+                   ("Leak repair", 18_900, 48_900),
+                   ("Emergency call-out (burst pipe, no heat)", 24_900, 44_900),
+                   ("Water heater replacement", 165_000, 198_000))
+# Only the large invoice (over the automatic limit) is an installation, priced like Maple's quotes.
+_MAPLE_INSTALLS = (("Furnace installation", 620_000, 690_000),
+                   ("Heat pump installation", 750_000, 940_000))
+_MAPLE_STREETS = ("Birchmount Cres", "Maplewood Ave", "Glenhurst Rd", "Cedarvale Dr", "Larkspur Lane",
+                  "Oakridge Blvd", "Willowbank St", "Fernhill Ct", "Ashgrove Ave", "Pinecrest Rd")
+_MAPLE_CONTRACT = (
+    "Work order {ref} (synthetic), {company}: {service} at {street} for {customer}. "
+    "{inv} bills {amt}, payment due {terms} days after the visit. No discounts or credits agreed. "
+    "Service: {service}. Customer phone: {phone}.",
+    "Signed job sheet {ref} (synthetic). Homeowner: {customer}, {street}. Work done: {service}. "
+    "Amount for {inv}: {amt}, due in {terms} days. Service: {service}. Customer phone: {phone}.",
+    "Booking confirmation {ref} (synthetic) from {company}: {service} for {customer} at {street}, "
+    "{amt} billed on {inv}, due {terms} days after the visit. Service: {service}. Customer phone: {phone}.",
+)
+
+
+def demo_business():
+    """Which company the reactive month is told for: 'maple' (the plumbing demo) or the default."""
+    import os
+    return "maple" if os.environ.get("FINANCEOPS_DEMO_BUSINESS", "").strip().lower() == "maple" else "harbourline"
+
+
+def _maple_customers(rng, count):
+    """Households with a reserved 555-01xx phone number each (unique within a run)."""
+    people = [(f, l) for f in _FIRST for l in _LAST]
+    rng.shuffle(people)
+    lines = rng.sample(range(100, 200), min(count, 100))
+    out = []
+    for i, (first, last) in enumerate(people[:count]):
+        out.append({
+            "name": f"{first} {last} (synthetic)",
+            "contact": f"{first} {last}",
+            "address": f"{first.lower()}.{last.lower()}@example.com",
+            "phone": f"+1647555{lines[i % len(lines)]:04d}",
+            "street": f"{rng.randrange(12, 980)} {rng.choice(_MAPLE_STREETS)}",
+            "service": rng.choice(_MAPLE_SERVICES),
+            "terms": rng.choice(_TERMS_DAYS),
+            "slow": rng.random() < 0.2,
+            "every_days": rng.choice((30, 30, 30, 45, 60)),
+        })
+    return out
+
+
 # --- wording templates (varied so agents cannot memorize the phrasing) ------
 
 _GREETINGS = ("Hi", "Hello", "Good morning", "Hi there", "Dear Harbourline team", "Hey")
@@ -472,7 +531,7 @@ def load(core, seed, months=6, customers=25):
 REACTIVE_TERMS_DAYS = (2, 3, 4, 5, 6)  # short terms, so the story starts within minutes
 
 
-def generate_reactive(seed, customers=10, months=1, start=None):
+def generate_reactive(seed, customers=10, months=1, start=None, showcase=False):
     """A business whose customers REACT to what is sent (customer_sim.py).
 
     Only the opening events are pre-written: invoice, contact, contract, and
@@ -483,9 +542,10 @@ def generate_reactive(seed, customers=10, months=1, start=None):
     import customer_sim
     _check_size(seed, months, customers)
     origin = _parse_start(start)
-    rng = random.Random(f"reactive:{seed}")
-    people = _customers(rng, customers)
-    personas = customer_sim.assign_personas(rng, customers)
+    maple = demo_business() == "maple"
+    rng = random.Random(f"{'maple' if maple else 'reactive'}:{seed}")
+    people = _maple_customers(rng, customers) if maple else _customers(rng, customers)
+    personas = customer_sim.assign_personas(rng, customers, showcase)
     events, invoices = [], []
 
     def at(days, minutes=0, seconds=0):
@@ -509,6 +569,8 @@ def generate_reactive(seed, customers=10, months=1, start=None):
             total = _amount(rng, customer["service"])
             if index == large:
                 total = rng.randrange(620_000, 940_000) // 100 * 100
+                if maple:  # the installation that matches the amount
+                    customer = {**customer, "service": _MAPLE_INSTALLS[1 if total >= 750_000 else 0]}
             else:
                 total = min(total, rng.randrange(300_000, 480_000))
             due = at(day + terms, 23 * 60 + 59)
@@ -517,10 +579,17 @@ def generate_reactive(seed, customers=10, months=1, start=None):
                   "due_at": due})
             emit(f"{invoice_id}:contact", at(day, minute, 1), "contact_set",
                  {"invoice_id": invoice_id, "address": customer["address"]})
-            body = rng.choice(_CONTRACT).format(
-                ref=f"SA-{rng.randrange(1000, 9999)}", company=COMPANY,
-                customer=customer["name"], service=customer["service"][0], inv=invoice_id,
-                amt=_money(rng, total), terms=terms)
+            if maple:
+                body = rng.choice(_MAPLE_CONTRACT).format(
+                    ref=f"WO-{rng.randrange(1000, 9999)}", company=MAPLE_COMPANY,
+                    customer=customer["name"], service=customer["service"][0], inv=invoice_id,
+                    amt=_money(rng, total), terms=terms, street=customer["street"],
+                    phone=customer["phone"])
+            else:
+                body = rng.choice(_CONTRACT).format(
+                    ref=f"SA-{rng.randrange(1000, 9999)}", company=COMPANY,
+                    customer=customer["name"], service=customer["service"][0], inv=invoice_id,
+                    amt=_money(rng, total), terms=terms)
             emit(f"{invoice_id}:contract", at(day, minute, 2), "evidence_added",
                  {"evidence_id": f"{invoice_id}-contract", "invoice_id": invoice_id,
                   "body": body})
@@ -529,16 +598,18 @@ def generate_reactive(seed, customers=10, months=1, start=None):
                      "settlement_received",
                      {"settlement_id": f"{invoice_id}-pay", "invoice_id": invoice_id,
                       "amount_cents": total, "currency": CURRENCY})
-            invoices.append({"invoice_id": invoice_id, "persona": persona,
-                             "profile": {"first_name": customer["contact"].split()[0],
-                                         "contact": customer["contact"],
-                                         "service": customer["service"][0]}})
+            profile = {"first_name": customer["contact"].split()[0],
+                       "contact": customer["contact"],
+                       "service": customer["service"][0]}
+            if maple:
+                profile["phone"] = customer["phone"]
+            invoices.append({"invoice_id": invoice_id, "persona": persona, "profile": profile})
     events.sort(key=lambda e: (e["at"], e["ref"]))
     return {"seed": seed, "customers": customers, "months": months, "invoices": invoices,
             "events": events}
 
 
-def load_reactive(core, seed, customers=10, months=1, speed=144):
+def load_reactive(core, seed, customers=10, months=1, speed=144, showcase=False):
     """Schedule a reactive business at the current simulated time and press
     play. Repeating the same seed adds nothing (event dedupe). Returns
     schemas.DemoRunOut."""
@@ -546,7 +617,7 @@ def load_reactive(core, seed, customers=10, months=1, speed=144):
         prior = core.db.execute("SELECT MIN(created_at) FROM sim_customers WHERE seed=?",
                                 (seed,)).fetchone()[0]
     start = prior or _parse_start(core.clock()).isoformat()
-    business = generate_reactive(seed, customers, months, start)
+    business = generate_reactive(seed, customers, months, start, showcase)
     if core.policy() is None:
         core.set_policy(60, 5, 3, autonomy_rules=DEFAULT_AUTONOMY_RULES,
                         cadence_days=DEFAULT_CADENCE_DAYS, daily_model_budget_cents=300,
@@ -566,6 +637,8 @@ def load_reactive(core, seed, customers=10, months=1, speed=144):
             continue
         p = created["payload"]
         core.create_invoice(p["invoice_id"], p["customer"], p["total_cents"], due_at=p["due_at"])
+        if item["profile"].get("phone"):
+            core.set_customer_phone(p["invoice_id"], item["profile"]["phone"])
         with core.transaction():
             core.db.execute(
                 "INSERT OR IGNORE INTO sim_customers(invoice_id, seed, persona, profile, "

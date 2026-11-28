@@ -51,6 +51,45 @@ class EvidenceIn(_Body):
     body: StrictStr = Field(min_length=1, max_length=10_000)
 
 
+class OwnerInvoiceIn(_Body):
+    """An invoice for completed work (Pulse sends one when the owner marks an appointment done)."""
+    invoice_id: StrictStr = Field(min_length=1, max_length=64, pattern=ID_PATTERN)
+    customer: StrictStr = Field(min_length=1, max_length=200)
+    total_cents: StrictInt = Field(gt=0)
+    due_at: Optional[StrictStr] = Field(default=None, max_length=40)
+    # Checked here, before anything is written, so a bad address can't leave a half-created invoice behind.
+    contact_email: Optional[StrictStr] = Field(default=None, min_length=3, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    contact_phone: Optional[StrictStr] = Field(default=None, max_length=24, pattern=r"^\+?[\d\s().-]{7,22}$")
+    # Proof the work happened: what was done, when, and who confirmed it. Stored as evidence on the invoice.
+    completion_note: StrictStr = Field(min_length=1, max_length=4_000)
+
+
+class OwnerPaymentIn(_Body):
+    """The owner records money received another way (cash, e-Transfer, card through the office...)."""
+    payment_id: StrictStr = Field(min_length=1, max_length=64, pattern=ID_PATTERN)
+    amount_cents: StrictInt = Field(gt=0)
+    method: Literal["cash", "e-transfer", "card", "cheque", "bank transfer", "other"]
+    reference: Optional[StrictStr] = Field(default=None, max_length=100)
+    note: Optional[StrictStr] = Field(default=None, max_length=500)
+
+
+class OwnerAmendIn(_Body):
+    """The owner changes the invoice total (a discount or a correction), with the reason."""
+    amendment_id: StrictStr = Field(min_length=1, max_length=64, pattern=ID_PATTERN)
+    total_cents: StrictInt = Field(gt=0)
+    reason: StrictStr = Field(min_length=3, max_length=500)
+
+
+class OwnerCustomerIn(_Body):
+    phone: Optional[StrictStr] = Field(default=None, max_length=24, pattern=r"^\+?[\d\s().-]{7,22}$")
+
+
+class OwnerReplyIn(_Body):
+    """What a customer said about an invoice through another channel (e.g. a phone call Pulse answered)."""
+    evidence_id: StrictStr = Field(min_length=1, max_length=64, pattern=ID_PATTERN)
+    body: StrictStr = Field(min_length=1, max_length=10_000)
+
+
 class SettlementIn(_Body):
     settlement_id: StrictStr = Field(min_length=1, max_length=64, pattern=ID_PATTERN)
     invoice_id: StrictStr = Field(min_length=1, max_length=64, pattern=ID_PATTERN)
@@ -132,6 +171,15 @@ class DemoRunIn(_Body):
     customers: StrictInt = Field(default=10, ge=1, le=30)
     months: StrictInt = Field(default=1, ge=1, le=3)
     speed: StrictInt = Field(default=144, ge=1, le=7 * 24 * 60)  # 144 = 1 simulated day per 10 s
+    # The Flow board's short run: one customer per story (customer_sim.SHOWCASE) instead of a random mix.
+    showcase: StrictBool = False
+
+
+class WalkthroughIn(_Body):
+    """Live demo: a just-raised invoice plays the whole money flow (Collections agent, reply, Stripe test
+    payment, verification) after the simulated clock jumps to its first reminder day."""
+    invoice_id: str = Field(min_length=1, max_length=64)
+    first_name: Optional[str] = Field(default=None, max_length=40)
 
 
 class ContactIn(_Body):
@@ -337,6 +385,78 @@ def create_app(db_path=_FROM_ENV, owner_token=_FROM_ENV, enable_demo=_FROM_ENV,
         return fc.resolve_escalation(escalation_id, resolved_by=owner,
                                      note=body.note if body else None)
 
+    @app.post("/invoices", response_model=schemas.InvoiceOut, responses=schemas.OWNER_ERRORS)
+    def owner_invoice(body: OwnerInvoiceIn, _: str = Depends(require_owner), fc: FinanceCore = Depends(core)):
+        """Raise an invoice for completed work. The completion note is stored as evidence (the authorized
+        work-completed event the PRD requires before invoicing); a contact email lets reminders go out.
+        Replaying the same request is harmless; reusing an invoice ID with different data is a conflict."""
+        fc.create_invoice(body.invoice_id, body.customer, body.total_cents, due_at=body.due_at)
+        fc.add_evidence(f"completion-{body.invoice_id}"[:64], body.invoice_id, body.completion_note)
+        if body.contact_email:
+            fc.set_contact(body.invoice_id, body.contact_email)
+        if body.contact_phone:
+            fc.set_customer_phone(body.invoice_id, body.contact_phone)
+        return _invoice_out(fc.invoice(body.invoice_id))
+
+    @app.post("/invoices/{invoice_id}/payments", response_model=schemas.InvoiceOut, responses=schemas.OWNER_ERRORS)
+    def owner_payment(invoice_id: str, body: OwnerPaymentIn, _: str = Depends(require_owner),
+                      fc: FinanceCore = Depends(core)):
+        """Money the customer paid another way. Counts toward closing the case like any payment; more than is
+        owed is refused (overpayments need review). Replaying the same payment_id is harmless."""
+        return _invoice_out(fc.record_owner_payment(body.payment_id, invoice_id, body.amount_cents, body.method,
+                                                    body.reference, body.note))
+
+    @app.post("/invoices/{invoice_id}/amendments", response_model=schemas.InvoiceOut, responses=schemas.OWNER_ERRORS)
+    def owner_amend(invoice_id: str, body: OwnerAmendIn, _: str = Depends(require_owner),
+                    fc: FinanceCore = Depends(core)):
+        """Change the invoice total (discount or correction), never below what's been paid. The reason and the old
+        and new totals are kept as evidence; plans for the old amount go stale; the pay link follows the new balance."""
+        return _invoice_out(fc.amend_invoice(body.amendment_id, invoice_id, body.total_cents, body.reason))
+
+    @app.post("/invoices/{invoice_id}/customer", response_model=schemas.InvoiceOut, responses=schemas.OWNER_ERRORS)
+    def owner_customer(invoice_id: str, body: OwnerCustomerIn, _: str = Depends(require_owner),
+                       fc: FinanceCore = Depends(core)):
+        """Set the customer's phone number on the invoice."""
+        return _invoice_out(fc.set_customer_phone(invoice_id, body.phone))
+
+    @app.post("/invoices/{invoice_id}/replies", response_model=schemas.ReplyOut, responses=schemas.OWNER_ERRORS)
+    def owner_reply(invoice_id: str, body: OwnerReplyIn, _: str = Depends(require_owner),
+                    fc: FinanceCore = Depends(core)):
+        """A customer reply that came in some other way (Pulse posts what a caller said about this invoice).
+        Stored as evidence with a re-investigation job, exactly like a reply to an email. Replaying the same
+        evidence_id and body is harmless; a different body under the same evidence_id is a conflict."""
+        fc.record_reply(body.evidence_id, invoice_id, body.body)
+        return {"evidence": fc.evidence(invoice_id), "case": fc.case_for_invoice(invoice_id)}
+
+    @app.post("/invoices/{invoice_id}/disputes", response_model=schemas.CaseOut, responses=schemas.OWNER_ERRORS)
+    def owner_dispute(invoice_id: str, body: OwnerReplyIn, _: str = Depends(require_owner),
+                      fc: FinanceCore = Depends(core)):
+        """A customer disputes the invoice (Pulse sends this when a verified caller disputes it on the phone). Stores
+        their words as an untrusted reply, then marks the invoice disputed: reminders stop, the case is escalated to
+        the owner and the disputes agent reviews it. Only the owner can clear a dispute. Replays are harmless."""
+        fc.invoice(invoice_id)  # 404 for an unknown invoice
+        ref = f"pulse:{body.evidence_id}"
+        fc.schedule_event("reply_received", {"evidence_id": body.evidence_id, "invoice_id": invoice_id,
+                                             "body": body.body}, source="api", source_ref=ref, synthetic=False)
+        fc.schedule_event("dispute_changed", {"invoice_id": invoice_id, "disputed": True},
+                          source="api", source_ref=ref + ":dispute", synthetic=False)
+        import orchestrator
+        orchestrator.apply_events(fc)  # now, so the caller's dispute stops reminders before the next round
+        return fc.case(FinanceCore.case_id(invoice_id))
+
+    @app.get("/invoices/{invoice_id}/payment-link", response_model=schemas.PaymentLinkOut,
+             responses=schemas.OWNER_ERRORS)
+    def owner_payment_link(invoice_id: str, _: str = Depends(require_owner),
+                           fc: FinanceCore = Depends(core)):
+        """The invoice's active Stripe payment link for what is still owed. 404 when it has none
+        (Stripe not connected, the invoice is paid or disputed, or the link is still being made)."""
+        fc.invoice(invoice_id)  # 404 for an unknown invoice
+        link = fc.payment_link(invoice_id)
+        if link is None:
+            raise NotFound("No payment link for this invoice")
+        return {k: link[k] for k in ("invoice_id", "provider", "url", "amount_cents", "currency",
+                                     "created_at")}
+
     @app.get("/autonomy", response_model=schemas.AutonomyStatus, responses=schemas.OWNER_ERRORS)
     def get_autonomy(_: str = Depends(require_owner), fc: FinanceCore = Depends(core)):
         return fc.autonomy_status()
@@ -432,5 +552,11 @@ def create_app(db_path=_FROM_ENV, owner_token=_FROM_ENV, enable_demo=_FROM_ENV,
     if os.path.isdir(dist):
         from fastapi.staticfiles import StaticFiles
         app.mount("/app", StaticFiles(directory=dist, html=True), name="app")
+    # The "inside Pulse" copy (frontend/dist-embed, from `npm run build:embed`). Pulse serves it to the browser at
+    # /finance/app/ by forwarding to /embed/ here, and forwards its API calls with the owner token added server-side.
+    embed = os.path.join(os.path.dirname(os.path.abspath(__file__)), "frontend", "dist-embed")
+    if os.path.isdir(embed):
+        from fastapi.staticfiles import StaticFiles
+        app.mount("/embed", StaticFiles(directory=embed, html=True), name="embed")
 
     return app

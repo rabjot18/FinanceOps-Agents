@@ -1,8 +1,15 @@
 import { useCallback, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { useAgentRun, useChange, useWorkspace } from '../api/queries';
+import { useAgentRun, useChange, usePaymentLink, useWorkspace } from '../api/queries';
 import type { Action, AgentRunSummary, ApiError, Workspace } from '../api/client';
 import { formatCents, formatTime, humanize, shortHash } from '../format';
+import { EMBED } from '../embed';
+
+/** 4165550101 → (416) 555-0101; anything else is shown as stored. */
+const formatPhone = (p: string) => {
+  const d = p.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+  return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : p;
+};
 import { ActionCard, AutonomyNote } from '../components/ActionCard';
 import { EscalationList } from '../components/Escalations';
 import { InvestigatePanel } from '../components/InvestigatePanel';
@@ -28,6 +35,37 @@ const TABS = [
   { id: 'runs', label: 'Agent runs' },
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
+
+/** The Stripe link the customer can pay with. Reminders include it; shown here to copy or open. */
+function PayLink({ invoiceId, open }: { invoiceId: string; open: boolean }) {
+  const link = usePaymentLink(invoiceId, open);
+  const [copied, setCopied] = useState(false);
+  if (!open || !link.data) return null;
+  const url = link.data.url;
+  return (
+    <div className="pay-link">
+      <span className="pay-link-label">
+        Pay link for {formatCents(link.data.amount_cents, link.data.currency)}{' '}
+        {link.data.test_mode && <SimulatedTag>Stripe test mode</SimulatedTag>}
+      </span>
+      <a href={url} target="_blank" rel="noreferrer">
+        {url.replace(/^https:\/\//, '')}
+      </a>
+      <button
+        type="button"
+        className="secondary small"
+        onClick={() => {
+          void navigator.clipboard?.writeText(url).then(() => {
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1500);
+          });
+        }}
+      >
+        {copied ? 'Copied' : 'Copy'}
+      </button>
+    </div>
+  );
+}
 
 export function CaseDetailPage() {
   const { caseId = '' } = useParams();
@@ -99,7 +137,7 @@ function CaseView({ data, refreshing, error, change }: ViewProps) {
                 {invoice.due_at && <> · due {formatTime(invoice.due_at)}</>}
               </span>
               <span>
-                {formatTime(data.now)} {data.simulated_time && <SimulatedTag>Simulated clock</SimulatedTag>}
+                {formatTime(data.now)} {data.simulated_time && !EMBED && <SimulatedTag>Simulated clock</SimulatedTag>}
               </span>
             </div>
           </div>
@@ -148,6 +186,21 @@ function CaseView({ data, refreshing, error, change }: ViewProps) {
             </span>
           </div>
         </div>
+        <dl className="customer-line">
+          <div>
+            <dt>Customer</dt>
+            <dd>{invoice.customer}</dd>
+          </div>
+          <div>
+            <dt>Phone</dt>
+            <dd>{invoice.customer_phone ? <a href={`tel:${invoice.customer_phone}`}>{formatPhone(invoice.customer_phone)}</a> : <span className="muted">Not on file</span>}</dd>
+          </div>
+          <div>
+            <dt>Email</dt>
+            <dd>{data.contact_email ? <a href={`mailto:${data.contact_email}`}>{data.contact_email}</a> : <span className="muted">Not on file</span>}</dd>
+          </div>
+        </dl>
+        <PayLink invoiceId={invoice.id} open={invoice.outstanding_cents > 0 && !invoice.disputed} />
         {data.autonomy.paused && (
           <p className="notice-info small">Autonomy is paused: nothing on this case runs automatically.</p>
         )}

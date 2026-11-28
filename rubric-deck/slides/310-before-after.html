@@ -1,0 +1,67 @@
+<!-- Before and after (rubric: problem → outcome storyline, business impact). Every "before" number is cited on the slide.
+     The "after" column lists what the product does today (verifiable in the app), not measured customer outcomes.
+     Static: everything shows at once (no click steps). -->
+<section class="slide" data-id="before-after" data-title="Before and after" data-min="0.75">
+  <div class="kicker">How it solves it · Sam at Maple Comfort</div>
+  <h2>Before and after <em>FinanceOps</em></h2>
+
+  <div class="ba-cols">
+    <div class="ba-col ba-before">
+      <div class="label">Before · Sam does it all</div>
+      <ul>
+        <li><b>27%</b> of calls to home-services businesses go unanswered<sup>1</sup></li>
+        <li>Paid <b>11.3 days late</b>; <b>29 days</b> from invoice to cash<sup>2</sup></li>
+        <li>Chases every invoice by hand</li>
+        <li>"I'll pay Friday" is said on the phone, then lost</li>
+      </ul>
+    </div>
+    <div class="ba-arrow">→</div>
+    <div class="ba-col ba-after">
+      <div class="label">After · Sam decides, the agents do</div>
+      <ul>
+        <li>Maya <b>answers every call</b>, 24/7, and books it</li>
+        <li>One tap: <b>invoice and pay link</b> go out</li>
+        <li>Agents write the reminders, <b>inside his rules</b></li>
+        <li>Disputes arrive with a <b>recommendation</b></li>
+        <li>The case closes only when <b>Stripe confirms</b> payment</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="ba-news">
+    <div class="label">In the news</div>
+    <div class="ba-item"><b>Retail Insider</b>, 14 Sep 2026: "Canadian Small Businesses Grapple With Late Payments and Rising Debt"<sup>3</sup></div>
+    <div class="ba-item"><b>TechTarget</b>, 12 Aug 2025: small businesses are "replacing [IVR systems] with AI agents"<sup>4</sup></div>
+  </div>
+
+  <div class="ba-src">1 Invoca, May 2024 · 2 Xero Small Business Insights, Canada, June 2026 quarter · 3 retail-insider.com · 4 techtarget.com</div>
+
+  <aside class="notes">
+    <p><b>Slide:</b> "Before: Sam misses about a quarter of his calls, gets paid eleven days late, and chases every invoice himself. After: Maya answers every call, one tap sends the invoice, and the agents follow up inside his rules. And the timing is right: late payments are in the Canadian news, and small businesses are already swapping phone menus for AI agents."</p>
+    <p class="ask"><b>Are the "after" items measured?</b> No. They're what the product does today, which you can see in the demo. Measured outcomes come from the pilot.</p>
+    <p class="ask"><b>Other missed-call figures:</b> estimates vary widely by study. Invoca found 44% of 70 million tracked calls were missed (all businesses). We use Invoca's 27% home-services figure because it matches our user.</p>
+    <p class="ask"><b>Note on the Retail Insider article:</b> it cites Xero's earlier March-quarter figure, 11.6 days late. The newer June-quarter figure is 11.3 days, which is what the slide shows.</p>
+    <p class="tiny">Sources: (1) Invoca, "See how much missed sales calls cost home services businesses", May 2024, invoca.com/blog/how-much-missed-sales-calls-cost-home-services-businesses. (2) Xero, "Canadian small business sales remain lower than a year ago, as Q2 marks third consecutive quarterly decline", 30 July 2026, xero.com/media-releases/canada-xsbi-june-quarter: 11.3 days late, 29.0 days to be paid. (3) Craig Patterson, Retail Insider, 14 Sep 2026, retail-insider.com/retail-insider/2026/09/canadian-small-businesses-grapple-with-late-payments-and-rising-debt. (4) Don Fluckinger, "'AI receptionist' IVR takes flight with customer service", TechTarget, 12 Aug 2025, techtarget.com/searchcustomerexperience/news/366629194. All checked 2026-11-27.</p>
+  </aside>
+</section>
+
+<style>
+[data-id="before-after"] .ba-cols{position:absolute;left:140px;right:140px;top:282px;display:grid;grid-template-columns:minmax(0,1fr) 80px minmax(0,1fr);gap:20px;align-items:stretch}
+[data-id="before-after"] .ba-col{height:440px;border-radius:22px;background:var(--bg-2);border:1px solid var(--line);border-top:6px solid var(--copper-hi);padding:24px 32px;transition:opacity .5s var(--ease)}
+[data-id="before-after"] .ba-before .label{color:var(--copper-hi)}
+[data-id="before-after"] .ba-after{border-top-color:var(--teal-hi);border-color:rgba(63,193,184,.45)} [data-id="before-after"] .ba-after .label{color:var(--teal-hi)}
+[data-id="before-after"] ul{list-style:none;margin-top:10px}
+[data-id="before-after"] li{font-size:28px;line-height:1.3;padding:12px 0;border-bottom:1px solid var(--line);color:var(--muted)}
+[data-id="before-after"] li:last-child{border-bottom:0}
+[data-id="before-after"] li b{color:var(--text)}
+[data-id="before-after"] .ba-before li b{color:var(--copper-hi)}
+[data-id="before-after"] .ba-after li{font-size:27px;padding:10px 0}
+[data-id="before-after"] sup{font-size:20px;color:var(--dim);margin-left:3px}
+[data-id="before-after"] .ba-arrow{display:grid;place-items:center;font-size:72px;color:var(--teal-hi);font-family:var(--display)}
+[data-id="before-after"] .ba-news{position:absolute;left:140px;right:140px;top:750px;display:grid;grid-template-columns:170px minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center;
+  padding:14px 24px;border-radius:16px;background:rgba(130,174,224,.07);border:1px solid rgba(130,174,224,.35)}
+[data-id="before-after"] .ba-news .label{color:var(--c6)}
+[data-id="before-after"] .ba-item{font-size:23px;line-height:1.3;color:var(--muted)}
+[data-id="before-after"] .ba-item b{color:var(--text)}
+[data-id="before-after"] .ba-src{position:absolute;left:140px;right:140px;top:896px;font-size:22px;color:var(--dim)}
+</style>

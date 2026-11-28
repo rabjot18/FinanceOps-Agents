@@ -1,0 +1,109 @@
+<!-- Since the MVP. Callback to the loop from the solution slide.
+     Step 0: MVP covered only the money half (invoice → agents → paid). Step 1: the loop extends to the first ring.
+     Step 2: what was in the MVP vs what we added. Step 3: build evidence numbers. -->
+<section class="slide" data-id="since-mvp" data-title="Since the MVP" data-min="0.37" data-steps="3">
+  <div class="kicker">Progress since the MVP</div>
+  <h2>Since the MVP: <em>now it answers the phone</em></h2>
+
+  <div class="sm-row">
+    <div class="sm-node sm-new c-sky"><b>Maya answers</b></div>
+    <div class="sm-node sm-new c-cop"><b>Owner confirms</b></div>
+    <div class="sm-node"><b>Invoice + pay link</b></div>
+    <div class="sm-node c-teal"><b>Agents follow up</b></div>
+    <div class="sm-node c-lime"><b>Paid, verified</b></div>
+  </div>
+  <div class="sm-br sm-br-mvp"><i></i><span>MVP · 18 Nov · the money agents only</span></div>
+  <div class="sm-br sm-br-now"><i></i><span>Now · 27 Nov · one app, first ring to paid</span></div>
+
+  <div class="sm-cols">
+    <div class="sm-col sm-old" data-step="2" data-anim="up">
+      <div class="label">In the MVP</div>
+      <ul>
+        <li>Cases with evidence and full history</li>
+        <li>Collections, Disputes and Briefing agents</li>
+        <li>Policy gate, approvals, spend caps</li>
+        <li>Simulated inbox and payments</li>
+      </ul>
+    </div>
+    <div class="sm-col sm-add" data-step="2" data-anim="up" style="transition-delay:.15s">
+      <div class="label">Added since</div>
+      <ul>
+        <li><b>Maya</b>, a voice receptionist on a real phone number</li>
+        <li>Bookings into Google or Outlook calendars</li>
+        <li>Confirm a job → invoice + <b>Stripe pay link</b> (test mode)</li>
+        <li>"What do I owe?" answered after an ID check</li>
+        <li>What callers say becomes <b>evidence on the invoice</b></li>
+        <li>One app: front desk + money, 7am owner email</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="sm-stats" data-step="3" data-anim="up">
+    <div><b><span class="sm-t">325</span></b><span>backend tests passing<br><em>308 at the MVP</em></span></div>
+    <div><b>180</b><span>files changed<br><em>+24,541 lines</em></span></div>
+    <div><b>1</b><span>live phone number<br><em>answering as Maple Comfort</em></span></div>
+  </div>
+
+  <aside class="notes">
+    <p><b>Step 0:</b> "Our MVP was the money half."</p>
+    <p><b>Step 1:</b> "Since then, the loop starts at the first ring."</p>
+    <p><b>Step 2:</b> "Maya answers a real number, books into calendars, and what callers say lands on the invoice."</p>
+    <p><b>Step 3:</b> "And 325 tests pass."</p>
+    <p class="ask"><b>If someone asks about AI assistance:</b> we used Claude Code as a coding assistant; it's disclosed in every commit (Co-Authored-By) and our disclosure form. The product's runtime agents use Claude through typed tools. Every design decision is in the repo history and BUILD_PLAN.md.</p>
+    <p class="ask"><b>More detail:</b> confirming a job raises the invoice and its Stripe pay link (test mode); callers can ask "what do I owe?" after a name-and-number check; the owner gets a 7am email. Tests went from 308 at the MVP to 325 today, all passing.</p>
+    <p class="ask"><b>What's not done yet:</b> Stripe is in test mode; "call to confirm" (Maya phoning tomorrow's customers) is built but needs a number that can dial out; vendor bills and the cash forecast are next.</p>
+    <p class="tiny">Sources: 325 tests: `.venv/bin/python -m unittest` in financeops_starter, "Ran 325 tests ... OK", 2026-11-27. 308 at MVP: BUILD_PLAN.md, Milestone 6 (18 Nov 2026). 180 files, +24,541/−73 lines: `git diff --shortstat 9566a9d HEAD -- financeops_starter saas`. Features checked in saas/src/app/api (google, microsoft, tools/finance/lookup, briefing, finance/invoice) and financeops_starter/stripe_connector.py. ASSUMPTION: MVP submission = Milestone 6, 18 Nov 2026; confirm the date.</p>
+  </aside>
+</section>
+
+<style>
+[data-id="since-mvp"] h2{font-size:72px}
+[data-id="since-mvp"] .sm-row{position:absolute;left:140px;right:140px;top:280px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:34px}
+[data-id="since-mvp"] .sm-node{height:92px;border-radius:18px;background:var(--bg-2);border:2px solid var(--line);display:grid;place-items:center;text-align:center;
+  transition:opacity .6s var(--ease),border-color .6s var(--ease),transform .6s var(--spring)}
+[data-id="since-mvp"] .sm-node b{font-family:var(--display);font-size:27px}
+[data-id="since-mvp"] .sm-node.c-teal{border-color:rgba(63,193,184,.7)} [data-id="since-mvp"] .sm-node.c-teal b{color:var(--teal-hi)}
+[data-id="since-mvp"] .sm-node.c-lime{border-color:rgba(183,208,138,.7)} [data-id="since-mvp"] .sm-node.c-lime b{color:var(--c3)}
+[data-id="since-mvp"] .sm-new{opacity:.35;border-style:dashed;border-color:var(--dim)}
+[data-id="since-mvp"] .sm-new b{color:var(--muted)}
+[data-id="since-mvp"].s1 .sm-new{opacity:1;border-style:solid}
+[data-id="since-mvp"].s1 .sm-new.c-sky{border-color:rgba(130,174,224,.8);box-shadow:0 0 40px rgba(130,174,224,.18)} [data-id="since-mvp"].s1 .sm-new.c-sky b{color:var(--c6)}
+[data-id="since-mvp"].s1 .sm-new.c-cop{border-color:rgba(232,155,98,.8);box-shadow:0 0 40px rgba(232,155,98,.14)} [data-id="since-mvp"].s1 .sm-new.c-cop b{color:var(--copper-hi)}
+
+[data-id="since-mvp"] .sm-br{position:absolute;top:390px;height:56px;transition:opacity .6s var(--ease)}
+[data-id="since-mvp"] .sm-br i{display:block;height:14px;border:2px solid currentColor;border-top:0;border-radius:0 0 10px 10px}
+[data-id="since-mvp"] .sm-br span{display:block;text-align:center;font-family:var(--display);font-size:22px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;margin-top:8px}
+[data-id="since-mvp"] .sm-br-mvp{left:810px;right:140px;color:var(--muted)}
+[data-id="since-mvp"] .sm-br-now{left:140px;right:140px;color:var(--teal-hi);opacity:0}
+[data-id="since-mvp"].s1 .sm-br-mvp{opacity:0;transition-duration:.2s}
+[data-id="since-mvp"].s1 .sm-br-now{opacity:1}
+
+[data-id="since-mvp"] .sm-cols{position:absolute;left:140px;right:140px;top:478px;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:34px}
+[data-id="since-mvp"] .sm-col{border-radius:20px;padding:20px 32px;background:var(--bg-2);border:1px solid var(--line);height:340px}
+[data-id="since-mvp"] .sm-add{border:2px solid rgba(63,193,184,.55);box-shadow:0 0 60px rgba(63,193,184,.10)}
+[data-id="since-mvp"] .sm-add .label{color:var(--teal-hi)}
+[data-id="since-mvp"] .sm-col ul{list-style:none;margin-top:10px}
+[data-id="since-mvp"] .sm-col li{font-size:25px;line-height:1.3;padding:6px 0 6px 30px;position:relative}
+[data-id="since-mvp"] .sm-old li{color:var(--muted)}
+[data-id="since-mvp"] .sm-col li::before{content:"";position:absolute;left:4px;top:18px;width:10px;height:10px;border-radius:50%;background:var(--dim)}
+[data-id="since-mvp"] .sm-add li::before{background:var(--teal-hi)}
+[data-id="since-mvp"] .sm-add li b{color:var(--teal-hi);font-weight:600}
+
+[data-id="since-mvp"] .sm-stats{position:absolute;left:140px;right:140px;top:842px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px}
+[data-id="since-mvp"] .sm-stats>div{display:flex;align-items:center;gap:20px;padding:10px 26px;border-radius:16px;background:rgba(63,193,184,.08);border:1.5px solid rgba(63,193,184,.4)}
+[data-id="since-mvp"] .sm-stats b{font-family:var(--display);font-size:58px;color:var(--teal-hi);font-variant-numeric:tabular-nums;line-height:1}
+[data-id="since-mvp"] .sm-stats>div>span{font-size:23px;line-height:1.25}
+[data-id="since-mvp"] .sm-stats em{font-style:normal;color:var(--muted)}
+[data-id="since-mvp"].s3 .sm-col{opacity:.7;transition:opacity .5s var(--ease)}
+</style>
+
+<script>
+Deck.register('since-mvp', {
+  step: function (el, n, api, info) {
+    var t = el.querySelector('.sm-t');
+    if (n < 3) { t.textContent = '308'; return; }
+    if (info.forward && n === 3 && !info.snap) api.tween(1100, function (p) { t.textContent = Math.round(308 + 17 * p); }, Deck.util.ease.out);
+    else t.textContent = '325';
+  }
+});
+</script>

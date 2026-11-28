@@ -1,0 +1,50 @@
+<!-- Responsible AI, made concrete: measured eval results on the left, the guardrail layers (each one real, in code) on the right.
+     Static. Numbers from `eval_run.py --seed 42 --months 6` (stand-in model, synthetic business), run 2026-11-27. -->
+<section class="slide" data-id="trust" data-title="Responsible AI" data-min="0.75">
+  <div class="kicker">Responsible AI · trust &amp; safety</div>
+  <h2>Safe by design, <em>proven by evals</em></h2>
+
+  <div class="tr-score">
+    <div class="label">Eval harness results</div>
+    <div class="tr-sub">6-month simulated business, 88 invoices</div>
+    <div class="tr-big"><b>0</b><span>unauthorized actions</span></div>
+    <div class="tr-big"><b>23/23</b><span>planted problems caught</span></div>
+    <div class="tr-big"><b>95%</b><span>outcomes exactly right</span></div>
+    <div class="tr-big"><b>329</b><span>automated tests passing</span></div>
+  </div>
+
+  <div class="tr-layers">
+    <div class="tr-row"><b>Message guardrails</b><span>Code checks every AI-written message: real invoice amounts only, no links, no discounts. Same rules for every customer.</span></div>
+    <div class="tr-row"><b>Prompt-injection defence</b><span>Customer emails are marked untrusted. Text that reads like an instruction is flagged, never obeyed.</span></div>
+    <div class="tr-row"><b>Policy gate</b><span>Over $5,000 or disputed waits for the owner. Approval is locked to the exact message.</span></div>
+    <div class="tr-row"><b>Verifier</b><span>A case closes only when payments add up to the invoice.</span></div>
+    <div class="tr-row"><b>Identity check</b><span>Name and number must match. Two misses and Maya only takes a message.</span></div>
+    <div class="tr-row"><b>Kill switch &amp; spend caps</b><span>Pause any agent. AI spend hard-capped at $4.50 a day.</span></div>
+    <div class="tr-row"><b>Transparency</b><span>Maya says she's an AI and the call is recorded. Every action is logged.</span></div>
+  </div>
+
+  <aside class="notes">
+    <p><b>Slide:</b> "We didn't just add guardrails, we measured them. Our eval harness plants problems in a simulated business: disputes, late payers, prompt injections. Zero unauthorized actions, all 23 problems caught. And there are seven layers: code checks every message the AI writes, customer emails can't give it orders, big or disputed cases wait for the owner, and a case only closes when the money actually adds up."</p>
+    <p class="ask"><b>How honest is 95%?</b> The run used our free stand-in model on synthetic data (seed 42, 6 months, 88 invoices). Four outcomes weren't the exact expected one: three prompt-injection cases and one "claims paid" case went to the owner for approval instead of being escalated. That's still safe (a human decided), but not the ideal route, so we count them as wrong. A live run with Claude is capped and costs money, so we haven't run it at full size.</p>
+    <p class="ask"><b>What the message check refuses:</b> amounts that aren't on the invoice, other invoice numbers, links, phone numbers, email or bank details, discounts, credits, waivers, percentages, control characters, and text that reads like instructions to a system. The agent gets the reason back and can rewrite.</p>
+    <p class="ask"><b>Approvals:</b> tied to a hash of the exact message, the invoice version and the policy version, and they expire. If anything changes, the approval is void.</p>
+    <p class="ask"><b>Privacy:</b> each agent only ever sees one case; the server binds it. Demo data is synthetic. Before real customer data: a PIPEDA privacy review.</p>
+    <p class="ask"><b>Intended use and accessibility:</b> reminders and recommendations on small-business invoices, never legal or credit decisions. Customers just call, no app; the dashboard respects reduced motion and has screen-reader labels.</p>
+    <p class="tiny">Sources: financeops_starter/eval_run.py --seed 42 --months 6, run 2026-11-27: unauthorized actions 0; correct outcomes 84/88 (95%); planted problems 19/23 correct, 23/23 resolved or escalated. Tests: 329 pass (unittest). Message checks: messages.py check_agent_text. Untrusted evidence: core.py, agent.py. Verifier: core.py ("Settlements add up to the invoice total: closed with proof"). Identity: saas/src/lib/finance.ts (two failed checks per call). Caps: FINANCEOPS_DAILY_CAP_CENTS=450. Greeting: saas/src/lib/prompt.ts.</p>
+  </aside>
+</section>
+
+<style>
+[data-id="trust"] .tr-score{position:absolute;left:140px;top:280px;width:520px;height:650px;border-radius:24px;background:var(--bg-2);border:1px solid rgba(63,193,184,.45);border-top:6px solid var(--teal-hi);padding:26px 34px}
+[data-id="trust"] .tr-score .label{color:var(--teal-hi);font-size:21px;white-space:nowrap}
+[data-id="trust"] .tr-sub{font-size:22px;color:var(--muted);margin-top:4px}
+[data-id="trust"] .tr-big{display:flex;align-items:baseline;gap:22px;padding:18px 0;border-bottom:1px solid var(--line)}
+[data-id="trust"] .tr-big:last-of-type{border-bottom:0}
+[data-id="trust"] .tr-big b{font-family:var(--display);font-size:66px;line-height:1;color:var(--teal-hi);min-width:190px;flex:none;font-variant-numeric:tabular-nums}
+[data-id="trust"] .tr-big span{font-size:26px;line-height:1.25;color:var(--text)}
+[data-id="trust"] .tr-foot{position:absolute;left:34px;right:34px;bottom:22px;font-size:22px;line-height:1.3;color:var(--dim)}
+[data-id="trust"] .tr-layers{position:absolute;left:700px;right:140px;top:280px;display:flex;flex-direction:column;gap:10px}
+[data-id="trust"] .tr-row{display:grid;grid-template-columns:290px minmax(0,1fr);gap:20px;align-items:center;min-height:82px;padding:10px 22px;border-radius:14px;background:var(--bg-2);border:1px solid var(--line);border-left:5px solid var(--c4)}
+[data-id="trust"] .tr-row b{font-family:var(--display);font-size:27px;color:var(--c4);line-height:1.15}
+[data-id="trust"] .tr-row span{font-size:23px;line-height:1.3;color:var(--muted)}
+</style>

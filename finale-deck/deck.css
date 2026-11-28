@@ -1,0 +1,235 @@
+/* ==========================================================================
+   AI-First interactive deck: design system
+   Stage is a fixed 1920x1080 canvas, scaled to fit the window.
+   Brand: AI-First Consulting palette, pushed darker and brighter for screens.
+   ========================================================================== */
+
+:root{
+  /* brand core */
+  --teal:#248786; --dark:#073741; --sage:#BDC9C3; --sand:#DBD4CE;
+  --copper:#BD7646; --burgundy:#46272A; --cream:#F6F6E2;
+
+  /* screen palette (dark theme) */
+  --bg:#03161B;            /* near-black teal, the default slide background */
+  --bg-2:#062730;          /* raised surfaces */
+  --bg-3:#0A3540;          /* cards on cards */
+  --line:rgba(189,201,195,.16);
+  --text:#EEF1E6;          /* main text on dark */
+  --muted:#8FA7A3;         /* secondary text on dark */
+  --dim:#56716E;           /* tertiary */
+  --teal-hi:#3FC1B8;       /* glowing teal for emphasis on dark */
+  --copper-hi:#E89B62;     /* glowing copper for emphasis on dark */
+
+  /* categorical colours (token chips, heads, clusters). Brand-adjacent, distinct on dark. */
+  --c1:#3FC1B8; /* teal */
+  --c2:#E89B62; /* copper */
+  --c3:#B7D08A; /* sage-lime */
+  --c4:#E3C35F; /* gold */
+  --c5:#E08A93; /* rose */
+  --c6:#82AEE0; /* sky */
+  --c7:#B39DE6; /* lavender */
+  --c8:#9FB8B0; /* sage */
+
+  --display:Futura,'Futura PT','Avenir Next','Trebuchet MS',sans-serif;
+  --body:'Avenir Next','Avenir','Helvetica Neue',Helvetica,Arial,sans-serif;
+  --mono:'SF Mono','JetBrains Mono',Menlo,Consolas,monospace;
+
+  --ease:cubic-bezier(.22,.9,.24,1);
+  --ease-in-out:cubic-bezier(.65,0,.35,1);
+  --spring:cubic-bezier(.34,1.56,.64,1);
+}
+
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:#000;overflow:hidden}
+body{font-family:var(--body);color:var(--text);-webkit-font-smoothing:antialiased;cursor:default}
+body.hide-cursor{cursor:none}
+
+/* ---------- stage ---------- */
+#viewport{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000}
+#stage{width:1920px;height:1080px;position:relative;flex-shrink:0;transform-origin:center center;overflow:hidden;background:var(--bg)}
+
+/* ---------- slides ---------- */
+.slide{position:absolute;inset:0;display:none;flex-direction:column;padding:110px 140px 120px;background:var(--bg);overflow:hidden}
+.slide.active{display:flex;animation:slideIn .7s var(--ease) both;z-index:2}
+.slide.leaving{display:flex;animation:slideOut .45s ease both;z-index:1;pointer-events:none}
+@keyframes slideIn{from{opacity:0;transform:scale(1.015)}to{opacity:1;transform:none}}
+@keyframes slideOut{from{opacity:1}to{opacity:0}}
+/* .intro: entrance animation when the slide appears (delay with style="--d:.3s") */
+.slide.active .intro{animation:introRise 1s var(--ease) backwards;animation-delay:var(--d,0s)} /* backwards, not both: once finished, step styles (e.g. fading it out later) take over */
+@keyframes introRise{from{opacity:0;transform:translateY(36px);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
+/* .instant: we jumped here, so render the final state with no motion */
+.slide.jumped *,.slide.jumped *::before,.slide.jumped *::after{transition:none!important}
+.slide.active.instant,.slide.instant .intro,.instant[data-step],.instant.stagger>*{animation:none!important;transition:none!important}
+
+/* ambient glow, on by default; add .flat to a slide to turn off */
+.slide::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(1100px 700px at 85% -10%,rgba(36,135,134,.22),transparent 60%),
+    radial-gradient(900px 600px at -10% 110%,rgba(189,118,70,.10),transparent 60%)}
+.slide.flat::before{display:none}
+.slide>*{position:relative;z-index:1}
+.slide.light{background:var(--cream);color:var(--dark)}
+.slide.light::before{background:radial-gradient(1000px 600px at 90% -10%,rgba(36,135,134,.12),transparent 60%)}
+
+/* ---------- type ---------- */
+h1,h2,h3,.display{font-family:var(--display);font-weight:700;letter-spacing:-.01em}
+.kicker{font-family:var(--display);font-size:24px;letter-spacing:.22em;text-transform:uppercase;color:var(--copper-hi);font-weight:600;margin-bottom:26px}
+h1{font-size:120px;line-height:1.02}
+h2{font-size:76px;line-height:1.08;max-width:1600px}
+h3{font-size:44px;line-height:1.15}
+h1 em,h2 em,h3 em{font-style:normal;color:var(--teal-hi)}
+h1 .c,h2 .c,h3 .c{color:var(--copper-hi)}
+.lead{font-size:38px;line-height:1.45;color:var(--muted);max-width:1450px;margin-top:28px}
+.lead strong{color:var(--text);font-weight:600}
+p,.body{font-size:32px;line-height:1.5}
+.small{font-size:24px;line-height:1.45}
+.tiny{font-size:19px;line-height:1.4}
+.muted{color:var(--muted)} .dim{color:var(--dim)}
+.mono{font-family:var(--mono)}
+.teal{color:var(--teal-hi)} .copper{color:var(--copper-hi)}
+.light h1,.light h2,.light h3{color:var(--dark)}
+.light .lead{color:#55635f}
+.light .kicker{color:var(--copper)}
+
+/* ---------- layout helpers ---------- */
+.grow{flex:1;min-height:0}
+.center{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.vcenter{display:flex;flex-direction:column;justify-content:center}
+.row{display:flex;gap:40px}
+.col{display:flex;flex-direction:column;gap:24px}
+.wrap{flex-wrap:wrap}
+.items-center{align-items:center}
+.abs{position:absolute}
+.fill{position:absolute;inset:0}
+.mt-s{margin-top:20px}.mt-m{margin-top:44px}.mt-l{margin-top:80px}
+
+/* ---------- surfaces ---------- */
+.card{background:var(--bg-2);border:1px solid var(--line);border-radius:22px;padding:36px 40px}
+.card h3{margin-bottom:12px}
+.card.teal{border-top:6px solid var(--teal-hi)}
+.card.copper{border-top:6px solid var(--copper-hi)}
+.card.teal,.card.copper{color:var(--text)} /* the accent is the top border, not the text */
+.callout{display:inline-flex;align-items:center;gap:18px;background:rgba(63,193,184,.10);border:1.5px solid rgba(63,193,184,.45);color:var(--text);border-radius:16px;padding:22px 32px;font-size:32px;line-height:1.35}
+.callout.copper{background:rgba(232,155,98,.10);border-color:rgba(232,155,98,.5)}
+.callout b,.callout strong{color:var(--teal-hi)}
+.callout.copper b,.callout.copper strong{color:var(--copper-hi)}
+.pill{display:inline-block;font-family:var(--display);font-size:20px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;padding:9px 20px;border-radius:999px;border:1.5px solid currentColor}
+.label{font-family:var(--display);font-size:20px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.big-number{font-family:var(--display);font-weight:700;font-size:150px;line-height:1;color:var(--teal-hi)}
+
+/* ---------- token chips ---------- */
+/* <span class="tok c2">ilit<i>45433</i></span> ; .sp marks a leading space */
+.tok{--tc:var(--c1);position:relative;display:inline-flex;flex-direction:column;align-items:center;font-family:var(--mono);font-size:48px;line-height:1;padding:16px 18px;border-radius:12px;
+  background:color-mix(in srgb,var(--tc) 16%,transparent);border:2px solid color-mix(in srgb,var(--tc) 70%,transparent);color:var(--text);white-space:pre}
+.tok i{font-style:normal;font-size:.5em;color:var(--tc);margin-top:10px;letter-spacing:.02em}
+.tok.sp::before{content:'␣';position:absolute;left:4px;top:3px;font-size:.38em;color:var(--tc);opacity:.85}
+/* colour classes are tripled so they beat a slide's scoped default like `[data-id="x"] .chip{--tc:var(--c1)}` */
+.c1.c1.c1{--tc:var(--c1)}.c2.c2.c2{--tc:var(--c2)}.c3.c3.c3{--tc:var(--c3)}.c4.c4.c4{--tc:var(--c4)}
+.c5.c5.c5{--tc:var(--c5)}.c6.c6.c6{--tc:var(--c6)}.c7.c7.c7{--tc:var(--c7)}.c8.c8.c8{--tc:var(--c8)}
+.tc{color:var(--tc)}
+
+/* ---------- step reveals ----------
+   Any element with data-step="n" is hidden until step n, then gets .on.
+   data-until="m" hides it again after step m. Pick an entrance with data-anim. */
+[data-step]{transition:opacity .6s var(--ease),transform .7s var(--ease),filter .6s var(--ease)}
+[data-step]:not(.on){opacity:0;pointer-events:none}
+[data-step]:not(.on):not([data-anim]),[data-step][data-anim="up"]:not(.on){transform:translateY(34px)}
+[data-step][data-anim="down"]:not(.on){transform:translateY(-34px)}
+[data-step][data-anim="left"]:not(.on){transform:translateX(60px)}
+[data-step][data-anim="right"]:not(.on){transform:translateX(-60px)}
+[data-step][data-anim="scale"]:not(.on){transform:scale(.85)}
+[data-step][data-anim="pop"]{transition:opacity .4s ease,transform .6s var(--spring)}
+[data-step][data-anim="pop"]:not(.on){transform:scale(.5)}
+[data-step][data-anim="blur"]:not(.on){filter:blur(14px)}
+[data-step][data-anim="fade"]:not(.on){transform:none}
+[data-step].gone{display:none}  /* engine sets this for data-until elements with data-collapse */
+/* stagger children: <div data-step="2" class="stagger"> children appear one by one */
+.stagger.on>*{animation:staggerIn .6s var(--ease) both}
+.stagger.on>*:nth-child(1){animation-delay:.00s}.stagger.on>*:nth-child(2){animation-delay:.08s}
+.stagger.on>*:nth-child(3){animation-delay:.16s}.stagger.on>*:nth-child(4){animation-delay:.24s}
+.stagger.on>*:nth-child(5){animation-delay:.32s}.stagger.on>*:nth-child(6){animation-delay:.40s}
+.stagger.on>*:nth-child(7){animation-delay:.48s}.stagger.on>*:nth-child(8){animation-delay:.56s}
+.stagger.on>*:nth-child(9){animation-delay:.64s}.stagger.on>*:nth-child(10){animation-delay:.72s}
+.stagger.on>*:nth-child(n+11){animation-delay:.8s}
+@keyframes staggerIn{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+
+/* ---------- chrome: footer, progress ---------- */
+.foot{position:absolute;left:140px;right:140px;bottom:40px;display:flex;align-items:center;justify-content:space-between;font-family:var(--display);font-size:18px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);z-index:3;pointer-events:none}
+.foot img{height:30px;opacity:.8;display:block}
+.foot .brand{display:flex;align-items:center;gap:14px}
+.foot .act-name{flex:1;text-align:center}
+.light .foot{color:#9aa39f}
+.slide.bare .foot{display:none}
+#progress{position:absolute;left:0;right:0;bottom:0;height:5px;display:flex;gap:3px;z-index:50;opacity:.9}
+#progress .seg{flex:1;background:rgba(255,255,255,.07);position:relative;overflow:hidden}
+#progress .seg b{position:absolute;inset:0;background:var(--teal-hi);transform-origin:left;transform:scaleX(0);transition:transform .5s var(--ease)}
+#progress .seg.current b{background:var(--copper-hi)}
+#progress .seg.skip{display:none}  /* short mode: optional slides leave the bar */
+
+/* ---------- act divider + journey map (rendered by deck.js) ---------- */
+.journey{display:flex;align-items:flex-start;position:relative;width:100%;margin-top:80px}
+.journey .track{position:absolute;left:10%;right:10%;top:62px;height:4px;background:rgba(189,201,195,.25);border-radius:2px}
+.journey .track b{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,var(--teal-hi),var(--copper-hi));border-radius:2px;transition:width 1.2s var(--ease-in-out) .2s}
+.journey .stop{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;gap:20px;position:relative;padding:0 14px}
+.journey .dot{width:128px;height:128px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:52px;font-weight:700;
+  background:var(--bg-2);border:3px solid var(--teal-hi);color:var(--teal-hi);transition:all .6s var(--ease)}
+.journey .t{font-family:var(--display);font-size:34px;font-weight:600;color:var(--text);line-height:1.18;max-width:330px;transition:color .6s}
+.journey .q{font-size:24px;color:var(--muted);line-height:1.4;max-width:320px}
+/* on question dividers: upcoming stops recede (still readable), done stops are teal, current glows copper */
+.journey.here-mode .t{font-size:28px}
+.journey.here-mode .q{font-size:21px}
+.journey.here-mode .stop .dot{border-color:rgba(189,201,195,.45);color:var(--sage);background:var(--bg)}
+.journey.here-mode .stop .t{color:var(--sage)}
+.journey.here-mode .stop .q{color:var(--muted)}
+.journey.here-mode .stop.done .dot{border-color:var(--teal-hi);color:var(--teal-hi);background:#04252A}
+.journey.here-mode .stop.here .dot{border-color:var(--copper-hi);color:#fff;background:var(--copper);box-shadow:0 0 0 12px rgba(232,155,98,.14),0 0 60px rgba(232,155,98,.5);transform:scale(1.08)}
+.journey.here-mode .stop.here .t{color:#fff}
+.journey.here-mode .stop.here .q{color:var(--sand)}
+.act-divider .act-no{font-family:var(--display);font-size:30px;letter-spacing:.3em;color:var(--copper-hi);font-weight:600}
+.act-divider h1{font-size:132px;margin-top:18px}
+.act-divider .lead{margin-top:20px}
+
+/* ---------- notes, overlays, presenter ---------- */
+.slide aside.notes{display:none!important}
+#notes-overlay{position:fixed;left:0;right:0;bottom:0;max-height:38vh;overflow:auto;background:rgba(3,22,27,.94);border-top:2px solid var(--copper);color:var(--text);font-size:19px;line-height:1.5;padding:18px 28px;z-index:100;display:none}
+#notes-overlay.on{display:block}
+#notes-overlay .meta{font-family:var(--display);letter-spacing:.12em;text-transform:uppercase;font-size:13px;color:var(--copper-hi);margin-bottom:6px}
+.short-flag{display:inline-block;margin-left:10px;padding:1px 9px;border-radius:999px;background:var(--copper);color:#fff;font-family:var(--display);font-size:12px;letter-spacing:.12em;text-transform:uppercase;vertical-align:middle}
+#goto{position:fixed;top:20px;right:24px;background:var(--copper);color:#fff;font-family:var(--display);font-size:26px;padding:8px 18px;border-radius:8px;z-index:101;display:none}
+#help{position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:200;display:none;align-items:center;justify-content:center}
+#help.on{display:flex}
+#help .box{background:var(--bg-2);border:1px solid var(--line);border-radius:18px;padding:34px 44px;color:var(--text);font-size:18px;line-height:2}
+#help kbd{font-family:var(--mono);background:var(--bg-3);border:1px solid var(--line);border-radius:6px;padding:2px 9px;margin-right:10px;color:var(--teal-hi)}
+#blackout{position:fixed;inset:0;background:#000;z-index:150;display:none}
+#blackout.on{display:block}
+
+body.presenter{overflow:auto;background:#0b0b0a}
+body.presenter #viewport{position:fixed;inset:24px auto auto 24px;width:62vw;height:calc(62vw * 9 / 16);border-radius:10px;overflow:hidden;outline:1px solid #333}
+#presenter{display:none}
+body.presenter #presenter{display:flex;flex-direction:column;gap:18px;position:fixed;top:24px;right:24px;bottom:24px;left:calc(62vw + 48px);color:#ddd;font-family:var(--body)}
+#presenter .clock{display:flex;gap:30px;font-family:var(--mono);font-size:34px;color:#fff}
+#presenter .clock span{color:#777;font-size:14px;display:block;font-family:var(--display);letter-spacing:.14em;text-transform:uppercase}
+#presenter .pace{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap;font-family:var(--display);font-size:17px;color:#999}
+#presenter .pace b{font-size:26px;letter-spacing:.02em;padding:4px 14px;border-radius:8px;background:#1c1c1c;color:#ddd}
+#presenter .pace b.ahead{background:#16382a;color:#7fe0a8}
+#presenter .pace b.behind{background:#4a2a17;color:var(--copper-hi)}
+#presenter #p-mode{display:none}
+body.presenter.short-mode #presenter #p-mode{display:inline-block}
+body.presenter.short-mode #presenter #p-short{border-color:var(--copper);color:var(--copper-hi)}
+#presenter .check{font-family:var(--mono);font-size:17px;color:#bbb}
+#presenter .where{font-family:var(--display);font-size:16px;letter-spacing:.12em;text-transform:uppercase;color:var(--copper-hi)}
+#presenter .pnotes{flex:1;overflow:auto;font-size:22px;line-height:1.55;background:#141414;border-radius:10px;padding:20px 24px}
+#presenter .pnotes b,#presenter .pnotes strong{color:#fff}
+#presenter .next{font-size:17px;color:#999}
+#presenter .btns{display:flex;gap:10px}
+#presenter button{flex:1;font-family:var(--display);font-size:18px;padding:14px;border-radius:8px;border:1px solid #444;background:#1c1c1c;color:#eee;cursor:pointer}
+body.presenter .pstep{position:fixed;left:24px;top:calc(62vw * 9 / 16 + 40px);width:62vw;color:#aaa;font-family:var(--mono);font-size:16px}
+
+/* reduced motion: keep reveals, drop movement */
+@media (prefers-reduced-motion:reduce){
+  [data-step]{transform:none!important}
+}
+
+/* speaker notes: "If someone asks" backups and sources are set apart from the script */
+#notes-overlay p.ask,#presenter .pnotes p.ask{font-size:.82em;color:#9aa8a5;border-left:3px solid rgba(232,155,98,.55);padding-left:12px;margin-top:10px}
+#notes-overlay p.tiny,#presenter .pnotes p.tiny{font-size:.7em;color:#6f7f7c;margin-top:10px}

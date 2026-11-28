@@ -10,8 +10,10 @@ const apiPrefixes = [
   '/flow', '/outcomes',
 ];
 
-export default defineConfig({
-  base: '/app/',
+// `npm run build:embed` (mode "embed") makes the "inside Pulse" copy: served by Pulse at /finance/app/, in dist-embed.
+export default defineConfig(({ mode }) => ({
+  base: mode === 'embed' ? '/finance/app/' : '/app/',
+  build: { outDir: mode === 'embed' ? 'dist-embed' : 'dist' },
   plugins: [react()],
   server: {
     port: 5173,
@@ -23,4 +25,4 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
   },
-});
+}));

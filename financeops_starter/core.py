@@ -24,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 
 import messages
 
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 9
 
 ACTION_KINDS = {"collection_reminder", "request_information"}
 # Action status after the owner's step, by stage. "executed_simulated" is the
@@ -451,6 +451,29 @@ _SCHEMA_V7 = [
 ]
 
 
+_SCHEMA_V8 = [
+    # Stripe (test mode only). One payment link per invoice at a time; a link
+    # is replaced when the amount owed changes and switched off once the
+    # invoice is paid or disputed. Written by stripe_connector.py.
+    """CREATE TABLE payment_links (
+        link_id TEXT PRIMARY KEY, invoice_id TEXT NOT NULL REFERENCES invoices(id),
+        provider TEXT NOT NULL, url TEXT NOT NULL, amount_cents INTEGER NOT NULL,
+        currency TEXT NOT NULL, invoice_version INTEGER NOT NULL,
+        created_at TEXT NOT NULL, deactivated_at TEXT
+    )""",
+    "CREATE INDEX payment_links_invoice ON payment_links(invoice_id, deactivated_at)",
+    # Where each outside connector got to (e.g. the newest Stripe event read).
+    """CREATE TABLE provider_cursors (
+        name TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""",
+]
+
+
+_SCHEMA_V9 = [
+    # The customer's phone number (shown to the owner; Pulse sends it with invoices raised from bookings).
+    "ALTER TABLE invoices ADD COLUMN customer_phone TEXT",
+]
+
 def _utc_now():
     return datetime.now(timezone.utc).isoformat()
 
@@ -537,6 +560,12 @@ class FinanceCore:
                     self.db.execute(statement)
             if current < 7:
                 for statement in _SCHEMA_V7:
+                    self.db.execute(statement)
+            if current < 8:
+                for statement in _SCHEMA_V8:
+                    self.db.execute(statement)
+            if current < 9:
+                for statement in _SCHEMA_V9:
                     self.db.execute(statement)
             if current < 2:
                 # Backfill cases only once every table the rules read exists.
@@ -778,9 +807,128 @@ class FinanceCore:
         action["delivery"] = dict(outbox) if outbox else None
         return action
 
-    def _render(self, kind, invoice_id, evidence_ids, message_text=None):
-        return messages.render(kind, self.invoice(invoice_id), evidence_ids,
-                               self._contact(invoice_id), self.policy(), agent_text=message_text)
+    def _render(self, kind, invoice_id, evidence_ids, message_text=None, with_pay_link=True):
+        link = self.payment_link(invoice_id) if with_pay_link else None
+        invoice = self.invoice(invoice_id)
+        pay_url = (link["url"] if link and link["amount_cents"] == invoice["outstanding_cents"]
+                   else None)
+        return messages.render(kind, invoice, evidence_ids, self._contact(invoice_id),
+                               self.policy(), agent_text=message_text, pay_url=pay_url)
+
+    # --- Owner edits: customer phone, payments received another way, amount changes ---
+
+    def set_customer_phone(self, invoice_id, phone):
+        """Store the customer's phone number (digits, an optional leading +, 7-15 digits)."""
+        phone = (phone or "").strip()
+        if phone and not re.fullmatch(r"\+?\d{7,15}", re.sub(r"[\s().-]", "", phone)):
+            raise InvalidInput("phone must be 7-15 digits, optionally starting with +")
+        with self.transaction():
+            self.invoice(invoice_id)
+            self.db.execute("UPDATE invoices SET customer_phone=? WHERE id=?",
+                            (re.sub(r"[\s().-]", "", phone) or None, invoice_id))
+        return self.invoice(invoice_id)
+
+    PAYMENT_METHODS = ("cash", "e-transfer", "card", "cheque", "bank transfer", "other")
+
+    def record_owner_payment(self, payment_id, invoice_id, amount_cents, method, reference=None, note=None):
+        """The owner says money arrived another way (cash, e-Transfer...). Recorded as a settlement, so it counts
+        toward closure exactly like a bank or Stripe payment, with the owner's details kept as evidence."""
+        if method not in self.PAYMENT_METHODS:
+            raise InvalidInput(f"method must be one of {list(self.PAYMENT_METHODS)}")
+        detail = "; ".join(x for x in [f"reference {reference}" if reference else "", note or ""] if x)
+        self.record_settlement(f"owner-{payment_id}", invoice_id, amount_cents)
+        self._store_owner_note(f"payment-{payment_id}", invoice_id,
+                               f"The owner recorded a payment of {self._cad(amount_cents)} received by {method}"
+                               + (f" ({detail})" if detail else "") + ".")
+        return self.invoice(invoice_id)
+
+    def amend_invoice(self, amendment_id, invoice_id, new_total_cents, reason):
+        """The owner changes what the invoice asks for (a discount, a correction). Never below what has already
+        been paid. The old and new totals and the reason are kept as evidence; plans made for the old amount go
+        stale (version bump), and the case closes if what's been paid now covers it."""
+        self.money(new_total_cents)
+        reason = (reason or "").strip()
+        if not 3 <= len(reason) <= 500:
+            raise InvalidInput("reason must be 3-500 characters")
+        with self.transaction():
+            current = self.invoice(invoice_id)
+            if self.db.execute("SELECT 1 FROM evidence WHERE id=?", (f"amendment-{amendment_id}",)).fetchone():
+                return current  # replay
+            if new_total_cents < current["settled_cents"]:
+                raise Conflict(f"The new total can't be less than what's already paid ({self._cad(current['settled_cents'])})")
+            if new_total_cents == current["total_cents"]:
+                raise InvalidInput("That's already the invoice total")
+            self.db.execute("UPDATE invoices SET total=? WHERE id=?", (new_total_cents, invoice_id))
+            self._store_evidence(f"amendment-{amendment_id}", invoice_id,
+                                 f"The owner changed the invoice total from {self._cad(current['total_cents'])} to "
+                                 f"{self._cad(new_total_cents)}. Reason: {reason}", "invoice_amended")
+        return self.invoice(invoice_id)
+
+    def _store_owner_note(self, evidence_id, invoice_id, body):
+        with self.transaction():
+            self._store_evidence(evidence_id, invoice_id, body, "owner_note")
+
+    # --- Stripe payment links (test mode; see stripe_connector.py) -------
+
+    def payment_link(self, invoice_id):
+        """The invoice's active payment link, or None."""
+        row = self.db.execute(
+            "SELECT * FROM payment_links WHERE invoice_id=? AND deactivated_at IS NULL "
+            "ORDER BY created_at DESC LIMIT 1", (invoice_id,)).fetchone()
+        return dict(row) if row else None
+
+    def invoice_for_payment_link(self, link_id):
+        row = self.db.execute("SELECT invoice_id FROM payment_links WHERE link_id=?",
+                              (link_id,)).fetchone()
+        return row["invoice_id"] if row else None
+
+    def payment_link_work(self, limit=10):
+        """What the connector should do next: invoices that need a (new) link,
+        and active links to switch off (paid, disputed, or the amount changed)."""
+        create, retire = [], []
+        rows = self.db.execute(
+            "SELECT i.id, i.disputed, i.version, i.total - COALESCE((SELECT SUM(amount) FROM "
+            "settlements s WHERE s.invoice_id=i.id),0) AS outstanding, l.link_id, l.amount_cents "
+            "FROM invoices i LEFT JOIN payment_links l ON l.invoice_id=i.id AND "
+            "l.deactivated_at IS NULL ORDER BY i.id").fetchall()
+        for r in rows:
+            wanted = r["outstanding"] > 0 and not r["disputed"]
+            if r["link_id"] and (not wanted or r["amount_cents"] != r["outstanding"]):
+                retire.append(r["link_id"])
+            if wanted and (not r["link_id"] or r["amount_cents"] != r["outstanding"]):
+                create.append({"invoice_id": r["id"], "amount_cents": r["outstanding"],
+                               "currency": "CAD", "version": r["version"]})
+        return {"create": create[:limit], "retire": retire[:limit]}
+
+    def save_payment_link(self, invoice_id, provider, link_id, url, amount_cents, currency,
+                          invoice_version):
+        self.money(amount_cents)
+        if not (type(url) is str and url.startswith("https://")):
+            raise InvalidInput("url must be an https link")
+        with self.transaction():
+            self.invoice(invoice_id)
+            self.db.execute(
+                "INSERT OR IGNORE INTO payment_links(link_id,invoice_id,provider,url,amount_cents,"
+                "currency,invoice_version,created_at) VALUES(?,?,?,?,?,?,?,?)",
+                (link_id, invoice_id, provider, url, amount_cents, currency, invoice_version,
+                 self.clock()))
+        return self.payment_link(invoice_id)
+
+    def retire_payment_link(self, link_id):
+        with self.transaction():
+            self.db.execute("UPDATE payment_links SET deactivated_at=? WHERE link_id=? AND "
+                            "deactivated_at IS NULL", (self.clock(), link_id))
+
+    def cursor(self, name):
+        row = self.db.execute("SELECT value FROM provider_cursors WHERE name=?", (name,)).fetchone()
+        return row["value"] if row else None
+
+    def set_cursor(self, name, value):
+        with self.transaction():
+            self.db.execute(
+                "INSERT INTO provider_cursors(name,value,updated_at) VALUES(?,?,?) "
+                "ON CONFLICT(name) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
+                (name, str(value), _utc_now()))
 
     def validate_action(self, action):
         """Is this action still right for the case as it is now? Raises Conflict if not."""
@@ -800,8 +948,13 @@ class FinanceCore:
                 except ValueError as exc:
                     raise Conflict(f"The agent's message no longer fits the case ({exc}); "
                                    "propose again") from None
-            fresh = self._render(action["kind"], action["invoice_id"],
-                                 json.loads(action["evidence_ids"]), text)
+            refs = json.loads(action["evidence_ids"])
+            fresh = self._render(action["kind"], action["invoice_id"], refs, text)
+            if messages.payload_hash(fresh) != action["payload_hash"]:
+                # A payment link added after the proposal is not a change to
+                # what was approved: compare against the message without it.
+                fresh = self._render(action["kind"], action["invoice_id"], refs, text,
+                                     with_pay_link=False)
             if messages.payload_hash(fresh) != action["payload_hash"]:
                 raise Conflict("The message changed since it was proposed (recipient or policy); "
                                "propose again")
@@ -1095,6 +1248,7 @@ class FinanceCore:
                     "ORDER BY due_at, id", (invoice_id,))],
                 "policy": policy,
                 "contact_on_file": contact,
+                "contact_email": (self._contact(invoice_id) or {}).get("address") if contact else None,
                 "sending_enabled": policy is not None and contact,
                 "reminders_sent": self.reminders_sent(invoice_id),
                 "escalations": self.escalations(case_id=case_id),
@@ -2062,6 +2216,12 @@ class FinanceCore:
         """True for an invoice of a reactive simulated business (demo only)."""
         return self.db.execute("SELECT 1 FROM sim_customers WHERE invoice_id=?",
                                (invoice_id,)).fetchone() is not None
+
+    def sim_persona(self, invoice_id):
+        """The hidden persona of a simulated customer, or None (demo only; no agent tool reads it)."""
+        row = self.db.execute("SELECT persona FROM sim_customers WHERE invoice_id=?",
+                              (invoice_id,)).fetchone()
+        return row["persona"] if row else None
 
     def schedule_follow_up(self, case_id, run_id, days, reason_label):
         """Milestone 6: the collections agent asks to look at the case again

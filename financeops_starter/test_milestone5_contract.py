@@ -282,6 +282,7 @@ class MigrationV5Tests(unittest.TestCase):
                                                    "sim_playback", "generator_runs",
                                                    "model_usage", "case_flow", "sim_customers",
                                                    "sim_reactions")),
+                    "ALTER TABLE invoices DROP COLUMN customer_phone",  # v9
                     "ALTER TABLE invoices DROP COLUMN due_at",
                     "ALTER TABLE actions DROP COLUMN autonomy",
                     "ALTER TABLE actions DROP COLUMN superseded_by",
@@ -300,6 +301,7 @@ class MigrationV5Tests(unittest.TestCase):
                         created_at TEXT NOT NULL, updated_at TEXT NOT NULL)""",
                     "INSERT INTO jobs SELECT * FROM jobs_old",
                     "DROP TABLE jobs_old",
+                    "DROP TABLE payment_links", "DROP TABLE provider_cursors",  # v8
                     "UPDATE schema_meta SET version=4",
                 ):
                     core.db.execute(sql)

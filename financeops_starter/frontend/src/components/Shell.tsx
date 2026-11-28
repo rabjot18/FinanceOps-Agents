@@ -8,6 +8,7 @@ import { useSession } from '../session';
 import { ConfirmDialog } from './common';
 import { RunMonthButton, RunMonthProvider } from './RunMonth';
 import { ToastContext, useToast, type PushToast, type Toast } from './toast';
+import { EMBED } from '../embed';
 
 export { useToast };
 
@@ -329,7 +330,10 @@ export function Shell({ children, headingRef }: ShellProps) {
   return (
     <ToastContext.Provider value={push}>
       <RunMonthProvider>
-        <div className="shell">
+        <div className={EMBED ? 'shell embed' : 'shell'}>
+          {EMBED ? (
+            <h1 ref={headingRef} tabIndex={-1} className="sr-only">Money</h1>
+          ) : (
           <aside className="sidebar">
             <div className="brand">
               <span className="brand-mark" aria-hidden="true">
@@ -342,6 +346,7 @@ export function Shell({ children, headingRef }: ShellProps) {
             <MainNav />
             <p className="banner-synthetic sidebar-banner">Synthetic data · simulated delivery · no real money moves</p>
           </aside>
+          )}
           <div className="shell-main">
             <header className="topbar">
               <div className="topbar-left">
@@ -350,9 +355,11 @@ export function Shell({ children, headingRef }: ShellProps) {
               </div>
               <div className="topbar-actions">
                 <KillSwitch />
-                <button type="button" className="secondary" onClick={() => signOut(null)}>
-                  Clear token
-                </button>
+                {!EMBED && (
+                  <button type="button" className="secondary" onClick={() => signOut(null)}>
+                    Clear token
+                  </button>
+                )}
               </div>
             </header>
             <main className="page">{children}</main>

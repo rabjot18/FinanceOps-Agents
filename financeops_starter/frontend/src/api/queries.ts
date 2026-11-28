@@ -13,6 +13,7 @@ export const keys = {
   workspace: (caseId: string) => ['workspace', caseId] as const,
   allWorkspaces: ['workspace'] as const,
   agentRun: (runId: string) => ['agent-run', runId] as const,
+  paymentLink: (invoiceId: string) => ['payment-link', invoiceId] as const,
   activity: ['activity'] as const,
   agents: ['agents'] as const,
   briefing: ['briefing'] as const,
@@ -62,6 +63,18 @@ export function useWorkspace(caseId: string | null) {
     queryKey: keys.workspace(caseId ?? ''),
     queryFn: () => client.workspace(caseId ?? ''),
     enabled: !!caseId,
+  });
+}
+
+/** The invoice's Stripe pay link (test mode). None (404) until the worker makes one. */
+export function usePaymentLink(invoiceId: string, enabled: boolean) {
+  const { client } = useSession();
+  return useQuery({
+    queryKey: keys.paymentLink(invoiceId),
+    queryFn: () => client.paymentLink(invoiceId),
+    enabled: enabled && !!invoiceId,
+    retry: false,
+    refetchInterval: 20_000,
   });
 }
 

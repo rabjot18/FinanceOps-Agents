@@ -15,11 +15,13 @@ import { ActivityPage } from './pages/ActivityPage';
 import { AgentsPage } from './pages/AgentsPage';
 import { PolicyPage } from './pages/PolicyPage';
 import { DemoLabPage } from './pages/DemoLabPage';
+import { EMBED } from './embed';
 
 const TOKEN_KEY = 'financeops.ownerToken';
 const REJECTED = 'The server rejected the owner token. Enter it again.';
 
 function readStoredToken(): string | null {
+  if (EMBED) return 'pulse'; // Pulse's server adds the real owner token
   try {
     return sessionStorage.getItem(TOKEN_KEY);
   } catch {
@@ -70,6 +72,11 @@ export function App({ pollMs = 3000 }: Props) {
 
   const signOut = useCallback(
     (message: string | null) => {
+      // Inside Pulse a 401 means the Pulse sign-in ended: send the whole page to Pulse's sign-in.
+      if (EMBED) {
+        window.top?.location.assign('/login');
+        return;
+      }
       storeToken(null);
       setToken(null);
       setNotice(message);

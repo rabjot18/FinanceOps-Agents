@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinanceOps · CBC 2026 Grand Finale</title>
+<style>
+/* ==========================================================================
+   AI-First interactive deck: design system
+   Stage is a fixed 1920x1080 canvas, scaled to fit the window.
+   Brand: AI-First Consulting palette, pushed darker and brighter for screens.
+   ========================================================================== */
+
+:root{
+  /* brand core */
+  --teal:#248786; --dark:#073741; --sage:#BDC9C3; --sand:#DBD4CE;
+  --copper:#BD7646; --burgundy:#46272A; --cream:#F6F6E2;
+
+  /* screen palette (dark theme) */
+  --bg:#03161B;            /* near-black teal, the default slide background */
+  --bg-2:#062730;          /* raised surfaces */
+  --bg-3:#0A3540;          /* cards on cards */
+  --line:rgba(189,201,195,.16);
+  --text:#EEF1E6;          /* main text on dark */
+  --muted:#8FA7A3;         /* secondary text on dark */
+  --dim:#56716E;           /* tertiary */
+  --teal-hi:#3FC1B8;       /* glowing teal for emphasis on dark */
+  --copper-hi:#E89B62;     /* glowing copper for emphasis on dark */
+
+  /* categorical colours (token chips, heads, clusters). Brand-adjacent, distinct on dark. */
+  --c1:#3FC1B8; /* teal */
+  --c2:#E89B62; /* copper */
+  --c3:#B7D08A; /* sage-lime */
+  --c4:#E3C35F; /* gold */
+  --c5:#E08A93; /* rose */
+  --c6:#82AEE0; /* sky */
+  --c7:#B39DE6; /* lavender */
+  --c8:#9FB8B0; /* sage */
+
+  --display:Futura,'Futura PT','Avenir Next','Trebuchet MS',sans-serif;
+  --body:'Avenir Next','Avenir','Helvetica Neue',Helvetica,Arial,sans-serif;
+  --mono:'SF Mono','JetBrains Mono',Menlo,Consolas,monospace;
+
+  --ease:cubic-bezier(.22,.9,.24,1);
+  --ease-in-out:cubic-bezier(.65,0,.35,1);
+  --spring:cubic-bezier(.34,1.56,.64,1);
+}
+
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:#000;overflow:hidden}
+body{font-family:var(--body);color:var(--text);-webkit-font-smoothing:antialiased;cursor:default}
+body.hide-cursor{cursor:none}
+
+/* ---------- stage ---------- */
+#viewport{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000}
+#stage{width:1920px;height:1080px;position:relative;flex-shrink:0;transform-origin:center center;overflow:hidden;background:var(--bg)}
+
+/* ---------- slides ---------- */
+.slide{position:absolute;inset:0;display:none;flex-direction:column;padding:110px 140px 120px;background:var(--bg);overflow:hidden}
+.slide.active{display:flex;animation:slideIn .7s var(--ease) both;z-index:2}
+.slide.leaving{display:flex;animation:slideOut .45s ease both;z-index:1;pointer-events:none}
+@keyframes slideIn{from{opacity:0;transform:scale(1.015)}to{opacity:1;transform:none}}
+@keyframes slideOut{from{opacity:1}to{opacity:0}}
+/* .intro: entrance animation when the slide appears (delay with style="--d:.3s") */
+.slide.active .intro{animation:introRise 1s var(--ease) backwards;animation-delay:var(--d,0s)} /* backwards, not both: once finished, step styles (e.g. fading it out later) take over */
+@keyframes introRise{from{opacity:0;transform:translateY(36px);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
+/* .instant: we jumped here, so render the final state with no motion */
+.slide.jumped *,.slide.jumped *::before,.slide.jumped *::after{transition:none!important}
+.slide.active.instant,.slide.instant .intro,.instant[data-step],.instant.stagger>*{animation:none!important;transition:none!important}
+
+/* ambient glow, on by default; add .flat to a slide to turn off */
+.slide::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(1100px 700px at 85% -10%,rgba(36,135,134,.22),transparent 60%),
+    radial-gradient(900px 600px at -10% 110%,rgba(189,118,70,.10),transparent 60%)}
+.slide.flat::before{display:none}
+.slide>*{position:relative;z-index:1}
+.slide.light{background:var(--cream);color:var(--dark)}
+.slide.light::before{background:radial-gradient(1000px 600px at 90% -10%,rgba(36,135,134,.12),transparent 60%)}
+
+/* ---------- type ---------- */
+h1,h2,h3,.display{font-family:var(--display);font-weight:700;letter-spacing:-.01em}
+.kicker{font-family:var(--display);font-size:24px;letter-spacing:.22em;text-transform:uppercase;color:var(--copper-hi);font-weight:600;margin-bottom:26px}
+h1{font-size:120px;line-height:1.02}
+h2{font-size:76px;line-height:1.08;max-width:1600px}
+h3{font-size:44px;line-height:1.15}
+h1 em,h2 em,h3 em{font-style:normal;color:var(--teal-hi)}
+h1 .c,h2 .c,h3 .c{color:var(--copper-hi)}
+.lead{font-size:38px;line-height:1.45;color:var(--muted);max-width:1450px;margin-top:28px}
+.lead strong{color:var(--text);font-weight:600}
+p,.body{font-size:32px;line-height:1.5}
+.small{font-size:24px;line-height:1.45}
+.tiny{font-size:19px;line-height:1.4}
+.muted{color:var(--muted)} .dim{color:var(--dim)}
+.mono{font-family:var(--mono)}
+.teal{color:var(--teal-hi)} .copper{color:var(--copper-hi)}
+.light h1,.light h2,.light h3{color:var(--dark)}
+.light .lead{color:#55635f}
+.light .kicker{color:var(--copper)}
+
+/* ---------- layout helpers ---------- */
+.grow{flex:1;min-height:0}
+.center{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.vcenter{display:flex;flex-direction:column;justify-content:center}
+.row{display:flex;gap:40px}
+.col{display:flex;flex-direction:column;gap:24px}
+.wrap{flex-wrap:wrap}
+.items-center{align-items:center}
+.abs{position:absolute}
+.fill{position:absolute;inset:0}
+.mt-s{margin-top:20px}.mt-m{margin-top:44px}.mt-l{margin-top:80px}
+
+/* ---------- surfaces ---------- */
+.card{background:var(--bg-2);border:1px solid var(--line);border-radius:22px;padding:36px 40px}
+.card h3{margin-bottom:12px}
+.card.teal{border-top:6px solid var(--teal-hi)}
+.card.copper{border-top:6px solid var(--copper-hi)}
+.card.teal,.card.copper{color:var(--text)} /* the accent is the top border, not the text */
+.callout{display:inline-flex;align-items:center;gap:18px;background:rgba(63,193,184,.10);border:1.5px solid rgba(63,193,184,.45);color:var(--text);border-radius:16px;padding:22px 32px;font-size:32px;line-height:1.35}
+.callout.copper{background:rgba(232,155,98,.10);border-color:rgba(232,155,98,.5)}
+.callout b,.callout strong{color:var(--teal-hi)}
+.callout.copper b,.callout.copper strong{color:var(--copper-hi)}
+.pill{display:inline-block;font-family:var(--display);font-size:20px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;padding:9px 20px;border-radius:999px;border:1.5px solid currentColor}
+.label{font-family:var(--display);font-size:20px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.big-number{font-family:var(--display);font-weight:700;font-size:150px;line-height:1;color:var(--teal-hi)}
+
+/* ---------- token chips ---------- */
+/* <span class="tok c2">ilit<i>45433</i></span> ; .sp marks a leading space */
+.tok{--tc:var(--c1);position:relative;display:inline-flex;flex-direction:column;align-items:center;font-family:var(--mono);font-size:48px;line-height:1;padding:16px 18px;border-radius:12px;
+  background:color-mix(in srgb,var(--tc) 16%,transparent);border:2px solid color-mix(in srgb,var(--tc) 70%,transparent);color:var(--text);white-space:pre}
+.tok i{font-style:normal;font-size:.5em;color:var(--tc);margin-top:10px;letter-spacing:.02em}
+.tok.sp::before{content:'␣';position:absolute;left:4px;top:3px;font-size:.38em;color:var(--tc);opacity:.85}
+/* colour classes are tripled so they beat a slide's scoped default like `[data-id="x"] .chip{--tc:var(--c1)}` */
+.c1.c1.c1{--tc:var(--c1)}.c2.c2.c2{--tc:var(--c2)}.c3.c3.c3{--tc:var(--c3)}.c4.c4.c4{--tc:var(--c4)}
+.c5.c5.c5{--tc:var(--c5)}.c6.c6.c6{--tc:var(--c6)}.c7.c7.c7{--tc:var(--c7)}.c8.c8.c8{--tc:var(--c8)}
+.tc{color:var(--tc)}
+
+/* ---------- step reveals ----------
+   Any element with data-step="n" is hidden until step n, then gets .on.
+   data-until="m" hides it again after step m. Pick an entrance with data-anim. */
+[data-step]{transition:opacity .6s var(--ease),transform .7s var(--ease),filter .6s var(--ease)}
+[data-step]:not(.on){opacity:0;pointer-events:none}
+[data-step]:not(.on):not([data-anim]),[data-step][data-anim="up"]:not(.on){transform:translateY(34px)}
+[data-step][data-anim="down"]:not(.on){transform:translateY(-34px)}
+[data-step][data-anim="left"]:not(.on){transform:translateX(60px)}
+[data-step][data-anim="right"]:not(.on){transform:translateX(-60px)}
+[data-step][data-anim="scale"]:not(.on){transform:scale(.85)}
+[data-step][data-anim="pop"]{transition:opacity .4s ease,transform .6s var(--spring)}
+[data-step][data-anim="pop"]:not(.on){transform:scale(.5)}
+[data-step][data-anim="blur"]:not(.on){filter:blur(14px)}
+[data-step][data-anim="fade"]:not(.on){transform:none}
+[data-step].gone{display:none}  /* engine sets this for data-until elements with data-collapse */
+/* stagger children: <div data-step="2" class="stagger"> children appear one by one */
+.stagger.on>*{animation:staggerIn .6s var(--ease) both}
+.stagger.on>*:nth-child(1){animation-delay:.00s}.stagger.on>*:nth-child(2){animation-delay:.08s}
+.stagger.on>*:nth-child(3){animation-delay:.16s}.stagger.on>*:nth-child(4){animation-delay:.24s}
+.stagger.on>*:nth-child(5){animation-delay:.32s}.stagger.on>*:nth-child(6){animation-delay:.40s}
+.stagger.on>*:nth-child(7){animation-delay:.48s}.stagger.on>*:nth-child(8){animation-delay:.56s}
+.stagger.on>*:nth-child(9){animation-delay:.64s}.stagger.on>*:nth-child(10){animation-delay:.72s}
+.stagger.on>*:nth-child(n+11){animation-delay:.8s}
+@keyframes staggerIn{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+
+/* ---------- chrome: footer, progress ---------- */
+.foot{position:absolute;left:140px;right:140px;bottom:40px;display:flex;align-items:center;justify-content:space-between;font-family:var(--display);font-size:18px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);z-index:3;pointer-events:none}
+.foot img{height:30px;opacity:.8;display:block}
+.foot .brand{display:flex;align-items:center;gap:14px}
+.foot .act-name{flex:1;text-align:center}
+.light .foot{color:#9aa39f}
+.slide.bare .foot{display:none}
+#progress{position:absolute;left:0;right:0;bottom:0;height:5px;display:flex;gap:3px;z-index:50;opacity:.9}
+#progress .seg{flex:1;background:rgba(255,255,255,.07);position:relative;overflow:hidden}
+#progress .seg b{position:absolute;inset:0;background:var(--teal-hi);transform-origin:left;transform:scaleX(0);transition:transform .5s var(--ease)}
+#progress .seg.current b{background:var(--copper-hi)}
+#progress .seg.skip{display:none}  /* short mode: optional slides leave the bar */
+
+/* ---------- act divider + journey map (rendered by deck.js) ---------- */
+.journey{display:flex;align-items:flex-start;position:relative;width:100%;margin-top:80px}
+.journey .track{position:absolute;left:10%;right:10%;top:62px;height:4px;background:rgba(189,201,195,.25);border-radius:2px}
+.journey .track b{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,var(--teal-hi),var(--copper-hi));border-radius:2px;transition:width 1.2s var(--ease-in-out) .2s}
+.journey .stop{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;gap:20px;position:relative;padding:0 14px}
+.journey .dot{width:128px;height:128px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:52px;font-weight:700;
+  background:var(--bg-2);border:3px solid var(--teal-hi);color:var(--teal-hi);transition:all .6s var(--ease)}
+.journey .t{font-family:var(--display);font-size:34px;font-weight:600;color:var(--text);line-height:1.18;max-width:330px;transition:color .6s}
+.journey .q{font-size:24px;color:var(--muted);line-height:1.4;max-width:320px}
+/* on question dividers: upcoming stops recede (still readable), done stops are teal, current glows copper */
+.journey.here-mode .t{font-size:28px}
+.journey.here-mode .q{font-size:21px}
+.journey.here-mode .stop .dot{border-color:rgba(189,201,195,.45);color:var(--sage);background:var(--bg)}
+.journey.here-mode .stop .t{color:var(--sage)}
+.journey.here-mode .stop .q{color:var(--muted)}
+.journey.here-mode .stop.done .dot{border-color:var(--teal-hi);color:var(--teal-hi);background:#04252A}
+.journey.here-mode .stop.here .dot{border-color:var(--copper-hi);color:#fff;background:var(--copper);box-shadow:0 0 0 12px rgba(232,155,98,.14),0 0 60px rgba(232,155,98,.5);transform:scale(1.08)}
+.journey.here-mode .stop.here .t{color:#fff}
+.journey.here-mode .stop.here .q{color:var(--sand)}
+.act-divider .act-no{font-family:var(--display);font-size:30px;letter-spacing:.3em;color:var(--copper-hi);font-weight:600}
+.act-divider h1{font-size:132px;margin-top:18px}
+.act-divider .lead{margin-top:20px}
+
+/* ---------- notes, overlays, presenter ---------- */
+.slide aside.notes{display:none!important}
+#notes-overlay{position:fixed;left:0;right:0;bottom:0;max-height:38vh;overflow:auto;background:rgba(3,22,27,.94);border-top:2px solid var(--copper);color:var(--text);font-size:19px;line-height:1.5;padding:18px 28px;z-index:100;display:none}
+#notes-overlay.on{display:block}
+#notes-overlay .meta{font-family:var(--display);letter-spacing:.12em;text-transform:uppercase;font-size:13px;color:var(--copper-hi);margin-bottom:6px}
+.short-flag{display:inline-block;margin-left:10px;padding:1px 9px;border-radius:999px;background:var(--copper);color:#fff;font-family:var(--display);font-size:12px;letter-spacing:.12em;text-transform:uppercase;vertical-align:middle}
+#goto{position:fixed;top:20px;right:24px;background:var(--copper);color:#fff;font-family:var(--display);font-size:26px;padding:8px 18px;border-radius:8px;z-index:101;display:none}
+#help{position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:200;display:none;align-items:center;justify-content:center}
+#help.on{display:flex}
+#help .box{background:var(--bg-2);border:1px solid var(--line);border-radius:18px;padding:34px 44px;color:var(--text);font-size:18px;line-height:2}
+#help kbd{font-family:var(--mono);background:var(--bg-3);border:1px solid var(--line);border-radius:6px;padding:2px 9px;margin-right:10px;color:var(--teal-hi)}
+#blackout{position:fixed;inset:0;background:#000;z-index:150;display:none}
+#blackout.on{display:block}
+
+body.presenter{overflow:auto;background:#0b0b0a}
+body.presenter #viewport{position:fixed;inset:24px auto auto 24px;width:62vw;height:calc(62vw * 9 / 16);border-radius:10px;overflow:hidden;outline:1px solid #333}
+#presenter{display:none}
+body.presenter #presenter{display:flex;flex-direction:column;gap:18px;position:fixed;top:24px;right:24px;bottom:24px;left:calc(62vw + 48px);color:#ddd;font-family:var(--body)}
+#presenter .clock{display:flex;gap:30px;font-family:var(--mono);font-size:34px;color:#fff}
+#presenter .clock span{color:#777;font-size:14px;display:block;font-family:var(--display);letter-spacing:.14em;text-transform:uppercase}
+#presenter .pace{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap;font-family:var(--display);font-size:17px;color:#999}
+#presenter .pace b{font-size:26px;letter-spacing:.02em;padding:4px 14px;border-radius:8px;background:#1c1c1c;color:#ddd}
+#presenter .pace b.ahead{background:#16382a;color:#7fe0a8}
+#presenter .pace b.behind{background:#4a2a17;color:var(--copper-hi)}
+#presenter #p-mode{display:none}
+body.presenter.short-mode #presenter #p-mode{display:inline-block}
+body.presenter.short-mode #presenter #p-short{border-color:var(--copper);color:var(--copper-hi)}
+#presenter .check{font-family:var(--mono);font-size:17px;color:#bbb}
+#presenter .where{font-family:var(--display);font-size:16px;letter-spacing:.12em;text-transform:uppercase;color:var(--copper-hi)}
+#presenter .pnotes{flex:1;overflow:auto;font-size:22px;line-height:1.55;background:#141414;border-radius:10px;padding:20px 24px}
+#presenter .pnotes b,#presenter .pnotes strong{color:#fff}
+#presenter .next{font-size:17px;color:#999}
+#presenter .btns{display:flex;gap:10px}
+#presenter button{flex:1;font-family:var(--display);font-size:18px;padding:14px;border-radius:8px;border:1px solid #444;background:#1c1c1c;color:#eee;cursor:pointer}
+body.presenter .pstep{position:fixed;left:24px;top:calc(62vw * 9 / 16 + 40px);width:62vw;color:#aaa;font-family:var(--mono);font-size:16px}
+
+/* reduced motion: keep reveals, drop movement */
+@media (prefers-reduced-motion:reduce){
+  [data-step]{transform:none!important}
+}
+
+/* speaker notes: "If someone asks" backups and sources are set apart from the script */
+#notes-overlay p.ask,#presenter .pnotes p.ask{font-size:.82em;color:#9aa8a5;border-left:3px solid rgba(232,155,98,.55);padding-left:12px;margin-top:10px}
+#notes-overlay p.tiny,#presenter .pnotes p.tiny{font-size:.7em;color:#6f7f7c;margin-top:10px}
+
+</style>
+<script>
+window.DECK_CONFIG = {"id": "financeops-cbc-finale", "title": "FinanceOps \u00b7 CBC 2026 Grand Finale", "footer": "FinanceOps \u00b7 CBC 2026 Grand Finale", "brand": "FinanceOps", "sectionLabel": "Part", "sections": [{"n": 1, "title": "Problem & user insight", "short": "Problem", "topics": "Two leaks: unanswered calls and late payments"}, {"n": 2, "title": "Solution & agentic design", "short": "Solution", "topics": "One loop, three agents, a policy gate in code"}, {"n": 3, "title": "Live MVP demo", "short": "Live demo", "topics": "Maple Comfort: call to paid"}, {"n": 4, "title": "Value, Responsible AI & path", "short": "Value & path", "topics": "Since the MVP, trust, business model"}]};
+</script>
+<script>
+/* ==========================================================================
+   AI-First interactive deck engine (generated by the ai-first-slides skill)
+   Config: window.DECK_CONFIG from deck.config.json (build.py injects it).
+   - Slides are <section class="slide" data-id="..."> elements inside #stage.
+   - Build steps: elements with data-step="n" get .on when the slide reaches step n.
+     The section itself gets classes s1..sN for every step reached, so CSS can
+     style states with `.slide.s3 .thing {}`.
+   - Slide scripts register hooks:  Deck.register('slide-id', { enter, step, leave })
+       enter(el, api)              slide became visible (api lives until leave)
+       step(el, n, api, info)      render step n. Must work from any step (jumps).
+                                   info = { prev, forward, snap }  forward === (n === prev + 1)
+                                   snap = true when we jumped here (hash, presenter, R): render final state, no animation
+                                   api here lives until the next step change.
+       leave(el)                   slide hidden
+     api: loop(fn(t,dt) -> false to stop), tween(ms, fn(p), ease) -> Promise,
+          wait(ms) -> Promise, after(ms, fn), alive
+   - Slide-entrance animations: give elements class "intro" (optional style="--d:.3s" delay).
+     A jumped-to slide gets .instant, which disables intro/step animations so it renders final state.
+   - URL hash #12.3 = slide 12, step 3 (1-based slide).
+   ========================================================================== */
+(function () {
+  'use strict';
+  var W = 1920, H = 1080;
+  var hooks = {};
+  var Deck = window.Deck = window.Deck || {};
+  Deck.register = function (id, h) { hooks[id] = h; };
+
+  /* Sections (questions, parts, acts) come from deck.config.json:
+     { "id": "my-deck", "title": "...", "footer": "...", "sectionLabel": "Part",
+       "sections": [ { "n": 1, "title": "...", "short": "...", "topics": "..." } ] } */
+  var CFG = Deck.config = window.DECK_CONFIG || {};
+  var KEY = 'deck-' + (CFG.id || 'deck');
+  var LABEL = CFG.sectionLabel || 'Part';
+  Deck.acts = CFG.sections || [];
+
+  /* ---------------- utilities (Deck.util) ---------------- */
+  var U = Deck.util = {};
+  U.ease = {
+    linear: function (t) { return t; },
+    inOut: function (t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; },
+    out: function (t) { return 1 - Math.pow(1 - t, 3); },
+    in: function (t) { return t * t * t; },
+    outBack: function (t) { var c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); },
+    outElastic: function (t) { var c4 = (2 * Math.PI) / 3; return t === 0 ? 0 : t === 1 ? 1 : Math.pow(2, -10 * t) * Math.sin((t * 10 - .75) * c4) + 1; }
+  };
+  U.lerp = function (a, b, t) { return a + (b - a) * t; };
+  U.clamp = function (x, a, b) { return Math.max(a, Math.min(b, x)); };
+  U.$ = function (sel, root) { return (root || document).querySelector(sel); };
+  U.$$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+  /* seeded random: var r = U.rng(42); r() -> [0,1) */
+  U.rng = function (seed) {
+    var a = seed >>> 0;
+    return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  };
+  /* read a CSS custom property, e.g. U.css('--c1') */
+  U.css = function (name, el) { return getComputedStyle(el || document.documentElement).getPropertyValue(name).trim(); };
+  /* hi-dpi canvas sized to its CSS box (in stage pixels). Returns 2d context scaled to CSS px. */
+  U.canvas = function (cv, w, h) {
+    var r = Math.min(2, (window.devicePixelRatio || 1) * Deck.scale + .5);
+    w = w || cv.clientWidth; h = h || cv.clientHeight;
+    cv.width = Math.round(w * r); cv.height = Math.round(h * r);
+    cv.style.width = w + 'px'; cv.style.height = h + 'px';
+    var ctx = cv.getContext('2d'); ctx.setTransform(r, 0, 0, r, 0, 0);
+    ctx.W = w; ctx.H = h; return ctx;
+  };
+  /* ?warp=3000 in the URL: canvas slides may fast-forward their ambient animation by this
+     many ms before drawing, so headless screenshots show a mid-animation frame. */
+  U.warp = function () { var m = /[?&]warp=(\d+)/.exec(location.search); return m ? +m[1] : 0; };
+  /* animate a number in an element's text */
+  U.countTo = function (api, el, to, ms, fmt) {
+    fmt = fmt || function (v) { return Math.round(v).toLocaleString('en-CA'); };
+    return api.tween(ms || 900, function (p) { el.textContent = fmt(to * p); }, U.ease.out);
+  };
+
+  function makeApi() {
+    var alive = true, frames = [], timers = [];
+    var api = {
+      get alive() { return alive; },
+      loop: function (fn) {
+        var h = { id: 0 }, t0 = performance.now(), last = t0;
+        function f(now) {
+          if (!alive) return;
+          var r = fn(now - t0, now - last); last = now;
+          if (r === false) return;
+          h.id = requestAnimationFrame(f);
+        }
+        h.id = requestAnimationFrame(f); frames.push(h);
+        return function () { cancelAnimationFrame(h.id); };
+      },
+      tween: function (ms, fn, ease) {
+        ease = ease || U.ease.inOut;
+        return new Promise(function (res) {
+          if (ms <= 0) { fn(1); res(); return; }
+          api.loop(function (t) { var p = Math.max(0, Math.min(1, t / ms)); fn(ease(p)); if (p >= 1) { res(); return false; } });
+        });
+      },
+      wait: function (ms) { return new Promise(function (res) { timers.push(setTimeout(function () { if (alive) res(); }, ms)); }); },
+      after: function (ms, fn) { timers.push(setTimeout(function () { if (alive) fn(); }, ms)); },
+      kill: function () { alive = false; frames.forEach(function (h) { cancelAnimationFrame(h.id); }); timers.forEach(clearTimeout); }
+    };
+    return api;
+  }
+
+  /* ---------------- state ---------------- */
+  var stage, slides = [], cur = -1, step = 0, slideApi = null, stepApi = null;
+  var presenter = /[?&]presenter/.test(location.search);
+  var chan = 'BroadcastChannel' in window ? new BroadcastChannel(KEY) : null;
+
+  /* storage can throw (privacy settings, some file:// setups): never let that break the deck */
+  function store(kind, key, val) {
+    try { var s = window[kind]; if (val === undefined) return s.getItem(key); if (val === null) s.removeItem(key); else s.setItem(key, val); } catch (e) { }
+    return null;
+  }
+  /* Elapsed timer: starts on the first forward move off slide 1, survives a reload of this tab. */
+  var startTime = presenter ? null : (+store('sessionStorage', KEY + '-start') || null);
+  function setStart(t) { startTime = t || null; store('sessionStorage', KEY + '-start', t ? String(t) : null); }
+
+  /* ---------------- pacing ----------------
+     Each <section> may carry data-min="2.5" (planned minutes) and data-optional (skippable).
+     Short mode (S key) makes next/prev and ↓/↑ skip optional slides; typing a number still jumps anywhere.
+     The plan clock starts when you leave slide 1 (that is when the elapsed timer starts),
+     so slide 1's own minutes are not on the clock. */
+  var shortMode = store('localStorage', KEY + '-short') === '1';
+  function isOptional(i) { return slides[i].hasAttribute('data-optional'); }
+  function skipped(i) { return shortMode && isOptional(i); }
+  function minOf(i) { return parseFloat(slides[i].getAttribute('data-min')) || 0; }
+  function nextActive(i, dir) {
+    for (var j = i + dir; j >= 0 && j < slides.length; j += dir) if (!skipped(j)) return j;
+    return -1;
+  }
+  function planStart(i) { var t = 0; for (var j = 1; j < i; j++) if (!skipped(j)) t += minOf(j); return t; }
+  function planTotal() { return planStart(slides.length); }
+  function setShort(on, fromRemote) {
+    shortMode = !!on;
+    store('localStorage', KEY + '-short', shortMode ? '1' : '0');
+    if (cur >= 0) updateChrome();
+    if (!fromRemote) {
+      if (presenter) { if (chan) chan.postMessage({ type: 'short', on: shortMode }); }
+      else sync();
+    }
+  }
+  Deck.pace = {
+    get short() { return shortMode; }, setShort: function (on) { setShort(on); },
+    planStart: function (i) { return planStart(i); }, planTotal: planTotal,
+    get start() { return startTime; }
+  };
+
+  function stepsOf(el) {
+    if (el.hasAttribute('data-steps')) return parseInt(el.getAttribute('data-steps'), 10);
+    var m = 0;
+    U.$$('[data-step]', el).forEach(function (s) {
+      m = Math.max(m, parseInt(s.getAttribute('data-step'), 10) || 0);
+      if (s.hasAttribute('data-until')) m = Math.max(m, parseInt(s.getAttribute('data-until'), 10) + 1);
+    });
+    return m;
+  }
+
+  function applyStep(el, n, snap) {
+    U.$$('[data-step]', el).forEach(function (s) {
+      var a = parseInt(s.getAttribute('data-step'), 10) || 0;
+      var u = s.hasAttribute('data-until') ? parseInt(s.getAttribute('data-until'), 10) : Infinity;
+      var on = n >= a && n <= u;
+      s.classList.toggle('on', on);
+      /* elements shown by a jump appear instantly; later steps still animate */
+      if (!on) s.classList.remove('instant'); else if (snap) s.classList.add('instant');
+      s.classList.toggle('now', n === a);
+      if (s.hasAttribute('data-collapse')) s.classList.toggle('gone', !on);
+    });
+    var max = el._steps;
+    for (var i = 0; i <= Math.max(max, 12); i++) el.classList.toggle('s' + i, i <= n && i <= max);
+    el.setAttribute('data-cur', n);
+  }
+
+  function setStep(n, info) {
+    var el = slides[cur], h = hooks[el.dataset.id] || {};
+    var prev = step; step = n;
+    el.classList.toggle('jumped', !!(info && info.snap)); /* kills CSS transitions for this render only */
+    applyStep(el, n, info && info.snap);
+    if (stepApi) stepApi.kill();
+    stepApi = makeApi();
+    info = info || {};
+    info.prev = info.prev === undefined ? prev : info.prev;
+    info.forward = n === info.prev + 1;
+    if (h.step) { try { h.step(el, n, stepApi, info); } catch (e) { console.error('[deck] step hook', el.dataset.id, e); } }
+    sync();
+  }
+
+  function show(i, n, snap) {
+    i = U.clamp(i, 0, slides.length - 1);
+    var old = slides[cur];
+    if (i !== cur) {
+      if (old) {
+        var oh = hooks[old.dataset.id] || {};
+        if (slideApi) slideApi.kill(); if (stepApi) stepApi.kill(); stepApi = null;
+        if (oh.leave) { try { oh.leave(old); } catch (e) { console.error(e); } }
+        old.classList.remove('active', 'instant');
+        if (!snap) { old.classList.add('leaving'); setTimeout(function () { old.classList.remove('leaving'); }, 460); }
+      }
+      cur = i;
+      var el = slides[cur];
+      el.classList.toggle('instant', !!snap);
+      el.classList.add('active');
+      slideApi = makeApi();
+      var h = hooks[el.dataset.id] || {};
+      if (h.enter) { try { h.enter(el, slideApi); } catch (e) { console.error('[deck] enter hook', el.dataset.id, e); } }
+      step = -1;
+      setStep(U.clamp(n === 'end' ? el._steps : (n || 0), 0, el._steps), { prev: -1, snap: !!snap });
+    } else {
+      setStep(U.clamp(n === 'end' ? slides[cur]._steps : n, 0, slides[cur]._steps), { prev: snap ? -1 : step, snap: !!snap });
+    }
+    if (!presenter) history.replaceState(null, '', '#' + (cur + 1) + (step ? '.' + step : ''));
+    updateChrome();
+  }
+
+  function next() {
+    if (step < slides[cur]._steps) { show(cur, step + 1); return; }
+    var j = nextActive(cur, 1);
+    if (j >= 0) { if (!startTime) setStart(Date.now()); show(j, 0); }
+  }
+  function prev() {
+    if (step > 0) { show(cur, step - 1); return; }
+    var j = nextActive(cur, -1);
+    if (j >= 0) show(j, 'end');
+  }
+  function nextSlide() { var j = nextActive(cur, 1); if (j >= 0) { if (!startTime) setStart(Date.now()); show(j, 0); } }
+  function prevSlide() { var j = nextActive(cur, -1); if (j >= 0) show(j, 0); }
+
+  /* ---------------- chrome ---------------- */
+  var progress;
+  function buildChrome() {
+    progress = document.createElement('div'); progress.id = 'progress';
+    slides.forEach(function () { var s = document.createElement('div'); s.className = 'seg'; s.appendChild(document.createElement('b')); progress.appendChild(s); });
+    stage.appendChild(progress);
+    var logo = document.body.getAttribute('data-logo') || '';
+    slides.forEach(function (el, i) {
+      if (el.classList.contains('bare')) return;
+      var act = parseInt(el.dataset.act, 10), a = Deck.acts[act - 1];
+      var f = document.createElement('div'); f.className = 'foot';
+      var brand = CFG.brand || 'AI-First';
+      f.innerHTML = '<span class="brand">' + (logo ? '<img src="' + logo + '" alt="">' : '') + brand + '</span>' +
+        '<span class="act-name">' + (a ? LABEL + ' ' + a.n + ' · ' + a.short : (CFG.footer || CFG.title || '')) + '</span>' +
+        '<span>' + String(i + 1).padStart(2, '0') + '</span>';
+      el.appendChild(f);
+    });
+  }
+  function updateChrome() {
+    U.$$('.seg', progress).forEach(function (s, i) {
+      var b = s.firstChild, el = slides[i];
+      var fr = i < cur ? 1 : i > cur ? 0 : (el._steps ? (step / el._steps) : 1);
+      b.style.transform = 'scaleX(' + (i === cur ? Math.max(.15, fr) : fr) + ')';
+      s.classList.toggle('current', i === cur);
+      s.classList.toggle('skip', skipped(i) && i !== cur); /* short mode: the bar only counts the slides you will show */
+    });
+    var no = document.getElementById('notes-overlay');
+    if (no) no.innerHTML = '<div class="meta">Slide ' + (cur + 1) + ' / ' + slides.length + ' · step ' + step + ' / ' + slides[cur]._steps +
+      (isOptional(cur) ? ' · optional' : '') + (shortMode ? ' <span class="short-flag">Short mode</span>' : '') + '</div>' + notesOf(slides[cur]);
+  }
+  function notesOf(el) { var n = el.querySelector('aside.notes'); return n ? n.innerHTML : '<em>No notes.</em>'; }
+  function titleOf(el) { var h = el.querySelector('h1,h2'); return el.dataset.title || (h ? h.textContent.trim() : el.dataset.id); }
+
+  /* act dividers and the journey map are generated from Deck.acts */
+  function renderJourney(container, here) {
+    var html = '<div class="track"><b></b></div>';
+    Deck.acts.forEach(function (a) {
+      var cls = here ? (a.n < here ? 'done' : a.n === here ? 'here' : '') : '';
+      html += '<div class="stop ' + cls + '" data-n="' + a.n + '"><div class="dot">' + a.n + '</div><div class="t">' + a.title + '</div>' + (here ? '' : '<div class="q">' + a.topics + '</div>') + '</div>';
+    });
+    container.innerHTML = html;
+  }
+  Deck.renderJourney = renderJourney;
+  function buildDividers() {
+    U.$$('.slide.act-divider').forEach(function (el) {
+      var n = parseInt(el.dataset.divider, 10), a = Deck.acts[n - 1];
+      el.dataset.act = n;
+      var custom = el.innerHTML.trim();
+      el.innerHTML = '<div class="grow vcenter"><div class="act-no">' + LABEL.toUpperCase() + ' ' + n + ' OF ' + Deck.acts.length + '</div><h1>' + a.title + '</h1>' +
+        '<div class="lead">' + a.topics + '</div><div class="journey here-mode"></div></div>' + custom;
+      renderJourney(el.querySelector('.journey'), n);
+      if (!hooks[el.dataset.id]) Deck.register(el.dataset.id, {
+        step: function (el, s, api) {
+          var b = el.querySelector('.track b'), stops = U.$$('.stop', el);
+          b.style.transition = 'none'; b.style.width = Math.max(0, (n - 1.5) / (Deck.acts.length - 1)) * 100 + '%';
+          requestAnimationFrame(function () { b.style.transition = ''; b.style.width = ((n - 1) / (Deck.acts.length - 1)) * 100 + '%'; });
+          stops.forEach(function (s) { s.style.transition = ''; });
+        }
+      });
+    });
+  }
+
+  /* ---------------- fit ---------------- */
+  function fit() {
+    var vp = document.getElementById('viewport');
+    var s = Math.min(vp.clientWidth / W, vp.clientHeight / H);
+    Deck.scale = s;
+    stage.style.transform = 'scale(' + s + ')';
+  }
+
+  /* ---------------- presenter sync ---------------- */
+  function sync() {
+    if (!chan || presenter) return;
+    chan.postMessage({ type: 'state', i: cur, step: step, short: shortMode, start: startTime });
+  }
+  /* minutes -> "41:30" */
+  function mmss(min) {
+    var s = Math.round(min * 60), neg = s < 0; s = Math.abs(s);
+    return (neg ? '−' : '') + String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  }
+  function minsLabel(m) { return (Math.round(m * 2) / 2).toLocaleString('en-CA') + ' min'; }
+  function presenterUi() {
+    document.body.classList.add('presenter');
+    var p = document.createElement('div'); p.id = 'presenter';
+    p.innerHTML = '<div class="clock"><div><span>Elapsed</span><b id="p-el">00:00</b></div><div><span>Plan here</span><b id="p-plan">00:00</b></div><div><span>Clock</span><b id="p-ck"></b></div></div>' +
+      '<div class="pace"><b id="p-delta" class="even">on time</b><span id="p-total"></span><span id="p-mode" class="short-flag">Short mode</span></div>' +
+      '<div class="check" id="p-check"></div>' +
+      '<div class="where" id="p-where"></div><div class="pnotes" id="p-notes"></div><div class="next" id="p-next"></div>' +
+      '<div class="btns"><button data-a="prev">◀ Back</button><button data-a="reset">Reset timer</button><button data-a="short" id="p-short">Short mode: off</button><button data-a="next">Next ▶</button></div>';
+    document.body.appendChild(p);
+    var ps = document.createElement('div'); ps.className = 'pstep'; document.body.appendChild(ps);
+    U.$$('button', p).forEach(function (b) {
+      b.onclick = function () {
+        if (b.dataset.a === 'reset') { setStart(Date.now()); chan && chan.postMessage({ type: 'start', t: startTime }); tick(); return; }
+        if (b.dataset.a === 'short') { setShort(!shortMode); return; }
+        chan && chan.postMessage({ type: 'nav', a: b.dataset.a });
+      };
+    });
+    function $id(id) { return document.getElementById(id); }
+    /* pace: on time while the elapsed time is inside the current slide's planned window (±1 min) */
+    function tick() {
+      var el = (startTime ? Date.now() - startTime : 0) / 60000;
+      $id('p-el').textContent = mmss(el);
+      $id('p-ck').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      if (cur < 0) return;
+      var from = planStart(cur), to = from + (skipped(cur) ? 0 : minOf(cur)), total = planTotal();
+      $id('p-plan').textContent = mmss(from);
+      var d = $id('p-delta'), late = el - to, early = from - el;
+      if (!startTime) { d.textContent = 'timer starts on your first forward move'; d.className = 'even'; }
+      else if (late >= 1) { d.textContent = 'behind by ' + Math.round(late) + ' min'; d.className = 'behind'; }
+      else if (early >= 1) { d.textContent = 'ahead by ' + Math.round(early) + ' min'; d.className = 'ahead'; }
+      else { d.textContent = 'on time'; d.className = 'even'; }
+      $id('p-total').textContent = 'plan: ' + minsLabel(total) + (shortMode ? ' (short)' : '') +
+        (startTime && (late >= 1 || early >= 1) ? ' · heading for ~' + minsLabel(total + (late >= 1 ? late : -early)) : '');
+    }
+    setInterval(tick, 500);
+    var orig = updateChrome;
+    updateChrome = function () {
+      orig();
+      var el = slides[cur], nx = nextActive(cur, 1);
+      $id('p-where').textContent = 'Slide ' + (cur + 1) + ' / ' + slides.length + ' · step ' + step + ' / ' + el._steps + ' · ' + titleOf(el) +
+        (el.hasAttribute('data-min') ? ' · ' + minsLabel(minOf(cur)) : '') + (isOptional(cur) ? ' · optional' : '');
+      $id('p-notes').innerHTML = notesOf(el);
+      $id('p-next').textContent = nx >= 0 ? 'Next slide: ' + titleOf(slides[nx]) + (nx > cur + 1 ? ' (skipping ' + (nx - cur - 1) + ' optional)' : '') : 'Last slide';
+      /* checkpoint: when the next question (or the end) should start */
+      var chk = '';
+      for (var j = cur + 1; j < slides.length; j++) {
+        if (!skipped(j) && slides[j].classList.contains('act-divider')) { chk = 'Q' + slides[j].dataset.divider + ' should start by ' + mmss(planStart(j)); break; }
+      }
+      $id('p-check').textContent = chk || 'Finish by ' + mmss(planTotal());
+      document.body.classList.toggle('short-mode', shortMode);
+      $id('p-short').textContent = 'Short mode: ' + (shortMode ? 'on' : 'off');
+      tick();
+    };
+    if (chan) chan.onmessage = function (e) {
+      var m = e.data;
+      if (m.type !== 'state') return;
+      setStart(m.start); /* the main window owns the clock */
+      if (!!m.short !== shortMode) setShort(m.short, true);
+      show(m.i, m.step, m.i !== cur);
+    };
+  }
+
+  /* ---------------- input ---------------- */
+  var gotoBuf = '', gotoTimer;
+  function onKey(e) {
+    if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
+    var k = e.key;
+    if (presenter) {
+      var nav = { ArrowRight: 'next', ' ': 'next', PageDown: 'next', ArrowLeft: 'prev', PageUp: 'prev', ArrowDown: 'down', ArrowUp: 'up' }[k];
+      if (nav && chan) { e.preventDefault(); chan.postMessage({ type: 'nav', a: nav }); }
+      if (k === 's' || k === 'S') setShort(!shortMode);
+      return;
+    }
+    if (/^[0-9]$/.test(k)) { gotoBuf += k; showGoto(); return; }
+    if (k === 'Enter' && gotoBuf) { show(parseInt(gotoBuf, 10) - 1, 0); gotoBuf = ''; showGoto(); return; }
+    if (k === 'Escape') { gotoBuf = ''; showGoto(); document.getElementById('help').classList.remove('on'); return; }
+    switch (k) {
+      case 'ArrowRight': case ' ': case 'PageDown': case 'Enter': e.preventDefault(); next(); break;
+      case 'ArrowLeft': case 'PageUp': case 'Backspace': e.preventDefault(); prev(); break;
+      case 'ArrowDown': e.preventDefault(); nextSlide(); break;
+      case 'ArrowUp': e.preventDefault(); prevSlide(); break;
+      case 's': case 'S': setShort(!shortMode); break; /* short mode: skip data-optional slides */
+      case 'Home': show(0, 0); break;
+      case 'End': show(slides.length - 1, 0); break;
+      case 'r': case 'R': show(cur, 0, true); break; /* restart current slide */
+      case 'f': case 'F': document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); break;
+      case 'n': case 'N': document.getElementById('notes-overlay').classList.toggle('on'); break;
+      case 'b': case 'B': case '.': document.getElementById('blackout').classList.toggle('on'); break;
+      case 'p': case 'P': window.open(location.pathname + '?presenter', KEY + '-presenter', 'width=1400,height=850'); setTimeout(sync, 800); break;
+      case '?': document.getElementById('help').classList.toggle('on'); break;
+    }
+  }
+  function showGoto() { var g = document.getElementById('goto'); g.style.display = gotoBuf ? 'block' : 'none'; g.textContent = 'Go to ' + gotoBuf; clearTimeout(gotoTimer); if (gotoBuf) gotoTimer = setTimeout(function () { gotoBuf = ''; showGoto(); }, 2500); }
+
+  function overlays() {
+    var d = document.createElement('div');
+    d.innerHTML = '<div id="notes-overlay"></div><div id="goto"></div><div id="blackout"></div>' +
+      '<div id="help"><div class="box"><kbd>→ / Space / Clicker</kbd>next step<br><kbd>←</kbd>previous step<br><kbd>↓ ↑</kbd>next / previous slide (skip steps)<br>' +
+      '<kbd>S</kbd>short mode: skip optional slides (shown in notes and presenter only)<br>' +
+      '<kbd>R</kbd>replay this slide<br><kbd>12 Enter</kbd>jump to slide 12<br><kbd>F</kbd>fullscreen<br><kbd>N</kbd>speaker notes<br><kbd>P</kbd>presenter window<br><kbd>B</kbd>blackout<br><kbd>?</kbd>this help</div></div>';
+    while (d.firstChild) document.body.appendChild(d.firstChild);
+  }
+
+  /* ---------------- boot ---------------- */
+  function boot() {
+    stage = document.getElementById('stage');
+    slides = U.$$('.slide', stage);
+    buildDividers();
+    slides.forEach(function (el, i) { if (!el.dataset.id) el.dataset.id = 'slide-' + (i + 1); el._steps = stepsOf(el); });
+    overlays();
+    buildChrome();
+    fit(); window.addEventListener('resize', fit);
+    document.addEventListener('keydown', onKey);
+    stage.addEventListener('click', function (e) {
+      if (presenter || e.target.closest('button,input,select,a,label,[data-interactive]')) return;
+      next();
+    });
+    var idle; document.addEventListener('mousemove', function () { document.body.classList.remove('hide-cursor'); clearTimeout(idle); idle = setTimeout(function () { document.body.classList.add('hide-cursor'); }, 2500); });
+    if (presenter) { presenterUi(); fit(); } /* the presenter layout shrinks the viewport: refit the mirrored slide */
+    else if (chan) chan.onmessage = function (e) {
+      var m = e.data;
+      if (m.type === 'nav') ({ next: next, prev: prev, down: nextSlide, up: prevSlide }[m.a] || next)();
+      else if (m.type === 'short') setShort(m.on);
+      else if (m.type === 'start') { setStart(m.t); sync(); }
+    };
+    var m = /^#(\d+)(?:\.(\d+))?/.exec(location.hash);
+    show(m ? parseInt(m[1], 10) - 1 : 0, m && m[2] ? parseInt(m[2], 10) : 0, true);
+  }
+  Deck.show = function (i, n) { show(i, n); };
+  Deck.next = next; Deck.prev = prev;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+
+</script>
+</head>
+<body data-logo="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNGY0NmU1Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMDQ3ODU3Ii8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTUiIGZpbGw9InVybCgjZykiLz48ZyBmaWxsPSIjZmZmIiBzdHJva2UtbGluZWNhcD0icm91bmQiPjxyZWN0IHg9IjEzIiB5PSIyNiIgd2lkdGg9IjUiIGhlaWdodD0iMTIiIHJ4PSIyLjUiLz48cmVjdCB4PSIyMS41IiB5PSIxOSIgd2lkdGg9IjUiIGhlaWdodD0iMjYiIHJ4PSIyLjUiLz48cmVjdCB4PSIyOS41IiB5PSIxMyIgd2lkdGg9IjUiIGhlaWdodD0iMzgiIHJ4PSIyLjUiIGZpbGw9IiNmZGU2OGEiLz48cmVjdCB4PSIzNy41IiB5PSIxOSIgd2lkdGg9IjUiIGhlaWdodD0iMjYiIHJ4PSIyLjUiLz48cmVjdCB4PSI0NiIgeT0iMjYiIHdpZHRoPSI1IiBoZWlnaHQ9IjEyIiByeD0iMi41Ii8+PC9nPjwvc3ZnPgo=">
+<div id="viewport"><div id="stage">
+<!-- ===== 000-title.html ===== -->
+<!-- Title. Ambient: a calm voice waveform whose energy flows right as a stream of dots
+     (a call turning into money). Seeded, respects warp(). -->
+<section data-act="0" data-src="000-title.html" class="slide bare flat" data-id="title" data-title="Title" data-min="0.15">
+  <canvas class="fill ti-cv"></canvas>
+  <div class="fill ti-vignette"></div>
+  <div class="grow vcenter ti-inner">
+    <div class="kicker intro" style="--d:.1s">CBC 2026 · Grand Finale</div>
+    <h1 class="ti-h1"><span class="ti-w intro" style="--d:.25s">Pick up every call.</span><br><span class="ti-w ti-hi intro" style="--d:.6s">Follow every invoice.</span></h1>
+    <div class="lead intro" style="--d:1s"><strong>Maya</strong> answers the phone. The <strong>Money agents</strong> follow each invoice until it's actually paid. The owner only steps in to decide.</div>
+  </div>
+  <div class="ti-brand intro" style="--d:1.3s"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNGY0NmU1Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMDQ3ODU3Ii8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTUiIGZpbGw9InVybCgjZykiLz48ZyBmaWxsPSIjZmZmIiBzdHJva2UtbGluZWNhcD0icm91bmQiPjxyZWN0IHg9IjEzIiB5PSIyNiIgd2lkdGg9IjUiIGhlaWdodD0iMTIiIHJ4PSIyLjUiLz48cmVjdCB4PSIyMS41IiB5PSIxOSIgd2lkdGg9IjUiIGhlaWdodD0iMjYiIHJ4PSIyLjUiLz48cmVjdCB4PSIyOS41IiB5PSIxMyIgd2lkdGg9IjUiIGhlaWdodD0iMzgiIHJ4PSIyLjUiIGZpbGw9IiNmZGU2OGEiLz48cmVjdCB4PSIzNy41IiB5PSIxOSIgd2lkdGg9IjUiIGhlaWdodD0iMjYiIHJ4PSIyLjUiLz48cmVjdCB4PSI0NiIgeT0iMjYiIHdpZHRoPSI1IiBoZWlnaHQ9IjEyIiByeD0iMi41Ii8+PC9nPjwvc3ZnPgo=" alt=""><span>FinanceOps</span></div>
+
+  <aside class="notes">
+    <p><b>Open:</b> "Hi, we're FinanceOps. We built one assistant that answers the phone and follows every invoice until it's paid."</p>
+  </aside>
+</section>
+
+<style>
+.ti-vignette{pointer-events:none;background:
+  radial-gradient(1200px 820px at 22% 52%,rgba(3,22,27,.95) 0%,rgba(3,22,27,.62) 45%,rgba(3,22,27,0) 74%),
+  linear-gradient(180deg,rgba(3,22,27,.5),transparent 18%,transparent 82%,rgba(3,22,27,.6))}
+.ti-h1{font-size:128px;line-height:1.04;margin-bottom:26px;letter-spacing:-.015em}
+.ti-w{display:inline-block}
+.ti-hi{background:linear-gradient(100deg,var(--teal-hi) 0%,#9BE3DA 45%,var(--copper-hi) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 40px rgba(63,193,184,.28));padding-right:10px}
+[data-id="title"] .lead{max-width:1250px}
+.ti-brand{position:absolute;right:140px;top:96px;display:flex;align-items:center;gap:20px;font-family:var(--display);font-size:40px;font-weight:700;letter-spacing:.01em}
+.ti-brand img{height:68px;width:68px}
+</style>
+
+<script>
+(function () {
+  // Waveform bars on the right half; dots stream from them to the right edge.
+  var dots;
+  function init() {
+    var r = Deck.util.rng(11); dots = [];
+    for (var i = 0; i < 90; i++) dots.push({ x: r(), y: (r() - .5), sp: .04 + r() * .05, s: 2 + r() * 3.2, c: r() < .7 ? 'teal' : 'copper', ph: r() * 6.28 });
+  }
+  function draw(ctx, t) {
+    ctx.clearRect(0, 0, ctx.W, ctx.H);
+    var teal = Deck.util.css('--teal-hi'), copper = Deck.util.css('--copper-hi'), s = t / 1000;
+    var cy = 860, x0 = 1060;
+    for (var b = 0; b < 13; b++) {
+      var h = 40 + 150 * Math.abs(Math.sin(s * 1.3 + b * .55)) * (1 - Math.abs(b - 6) / 8);
+      ctx.fillStyle = b === 6 ? copper : teal; ctx.globalAlpha = .55;
+      var x = x0 + b * 20;
+      ctx.beginPath(); ctx.roundRect(x, cy - h / 2, 9, h, 4.5); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    dots.forEach(function (d) {
+      var p = (d.x + s * d.sp) % 1, x = x0 + 270 + p * (1920 - x0 - 270);
+      var y = cy + d.y * 150 * (0.35 + p) + Math.sin(s * 1.2 + d.ph) * 10;
+      ctx.fillStyle = d.c === 'teal' ? teal : copper; ctx.globalAlpha = .7 * Math.min(1, p * 5) * (1 - p * .5);
+      ctx.beginPath(); ctx.arc(x, y, d.s, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+  }
+  Deck.register('title', {
+    enter: function (el, api) {
+      init();
+      var ctx = Deck.util.canvas(el.querySelector('.ti-cv'), 1920, 1080), warp = Deck.util.warp();
+      api.loop(function (t) { draw(ctx, t + warp); });
+    }
+  });
+})();
+</script>
+<!-- ===== 100-problem.html ===== -->
+<!-- Problem & user insight. Showpiece: a money pipe Call → Job → Invoice → Paid.
+     Step 1: the front-door leak; 27% of dots fall out (to scale with the Invoca figure).
+     Step 2: the back-office leak; dots crawl through Invoice → Paid (paid late).
+     Step 3: the insight; what callers say never reaches the invoice. -->
+<section data-act="1" data-src="100-problem.html" class="slide" data-id="problem" data-title="Problem & user insight" data-min="0.85" data-steps="3">
+  <canvas class="fill pb-cv"></canvas>
+  <div class="kicker">Problem · Sam, owner of Maple Comfort Heating &amp; Plumbing</div>
+  <h2>Money <em>leaks</em> at both ends of every job</h2>
+
+  <div class="pb-node" style="left:170px">Call</div>
+  <div class="pb-node" style="left:650px">Job done</div>
+  <div class="pb-node" style="left:1130px">Invoice</div>
+  <div class="pb-node pb-paid" style="left:1610px">Paid</div>
+  <div class="pb-tag pb-tag1" data-step="1" data-anim="pop">Missed call</div>
+  <div class="pb-tag pb-tag2" data-step="2" data-anim="pop">Paid late</div>
+
+  <div class="card copper pb-stat pb-s1" data-step="1" data-anim="up">
+    <div class="label">Leak 1 · the front door</div>
+    <div class="pb-num"><b class="pb-n1">27</b>%</div>
+    <p>of calls to home-services businesses <strong>go unanswered.</strong> Most callers ring a competitor instead.</p>
+    <div class="pb-src">Invoca, 2024</div>
+  </div>
+  <div class="card copper pb-stat pb-s2" data-step="2" data-anim="up">
+    <div class="label">Leak 2 · the back office</div>
+    <div class="pb-num"><b class="pb-n2">11.3</b> days late</div>
+    <p>is the average delay before Canadian small businesses get paid. <strong>29 days</strong> from invoice to cash.</p>
+    <div class="pb-src">Xero Small Business Insights, Canada, June 2026 quarter</div>
+  </div>
+
+  <div class="callout pb-take" data-step="3" data-anim="up">
+    <span class="pb-q">"I'll pay Friday"</span><span class="pb-q">"I already paid"</span><span class="pb-q">"That charge is wrong"</span>
+    <span>On the phone, <b>never on the invoice.</b></span>
+  </div>
+
+  <aside class="notes">
+    <p><b>Step 0:</b> "Meet Sam. He owns Maple Comfort Heating and Plumbing. Every job is a pipe: call, work, invoice, paid."</p>
+    <p><b>Step 1:</b> "Leak one: about a quarter of calls to home-services businesses go unanswered. Sam's under a sink; the caller rings the next plumber."</p>
+    <p><b>Step 2:</b> "Leak two: Canadian small businesses get paid over eleven days late. Almost a month from invoice to cash."</p>
+    <p><b>Step 3:</b> "And they're connected. Customers tell Sam on the phone 'I'll pay Friday', 'I already paid', 'that's wrong'. None of it reaches the invoice. Sam isn't bad at business. He's one person doing three jobs."</p>
+    <p class="ask"><b>If someone asks:</b> Primary user: owner-operators of trades, salons and clinics with 2 to 10 people, who do the work and all the admin. The 27% is Invoca's 2024 home-services research. Invoca's newer 2026 benchmarks suggest even fewer calls reach a person, so 27% is conservative. The pipe's falling dots are to scale: 27 in every 100 drop out. Maple Comfort and Sam are our synthetic test business, not a real customer. Primary user: owner-operators of trades, salons and clinics with 2 to 10 people.</p>
+    <p class="tiny">Sources: Invoca, "See how much missed sales calls cost home services businesses" (May 2024), invoca.com/blog/how-much-missed-sales-calls-cost-home-services-businesses. Xero Small Business Insights, Canada, June 2026 quarter: late payments 11.3 days, time to be paid 29.0 days (xero.com/media-releases/canada-xsbi-june-quarter). Both checked 2026-11-27.</p>
+  </aside>
+</section>
+
+<style>
+[data-id="problem"] .pb-cv{z-index:0}
+[data-id="problem"] .pb-node{position:absolute;top:387px;width:140px;height:66px;margin-left:0;display:grid;place-items:center;
+  background:var(--bg-2);border:2px solid rgba(63,193,184,.55);border-radius:18px;font-family:var(--display);font-size:26px;font-weight:600;z-index:2}
+[data-id="problem"] .pb-node.pb-paid{border-color:var(--c3);color:var(--c3)}
+[data-id="problem"] .pb-tag{position:absolute;top:312px;font-family:var(--display);font-size:24px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;
+  color:var(--copper-hi);padding:6px 16px;border:1.5px solid rgba(232,155,98,.6);border-radius:999px;background:rgba(232,155,98,.08);transform:translateX(-50%)}
+[data-id="problem"] .pb-tag1{left:480px}
+[data-id="problem"] .pb-tag2{left:1440px}
+[data-id="problem"] .pb-stat{position:absolute;top:555px;width:760px;padding:24px 36px 22px;transition:opacity .5s var(--ease)}
+[data-id="problem"] .pb-s1{left:140px}
+[data-id="problem"] .pb-s2{left:1020px}
+[data-id="problem"] .pb-num{font-family:var(--display);font-size:40px;font-weight:700;color:var(--copper-hi);margin:6px 0 4px;font-variant-numeric:tabular-nums}
+[data-id="problem"] .pb-num b{font-size:68px;line-height:1}
+[data-id="problem"] .pb-stat p{font-size:27px;line-height:1.34;color:var(--muted)}
+[data-id="problem"] .pb-stat p strong{color:var(--text)}
+[data-id="problem"] .pb-src{font-size:22px;color:var(--dim);margin-top:6px}
+[data-id="problem"].s3 .pb-stat{opacity:.45}
+[data-id="problem"] .pb-take{position:absolute;left:140px;right:140px;top:862px;display:flex;flex-wrap:nowrap;gap:16px;font-size:30px;padding:18px 28px}
+[data-id="problem"] .pb-q{font-family:var(--body);font-size:26px;padding:6px 16px;border-radius:12px;background:rgba(130,174,224,.14);border:1.5px solid rgba(130,174,224,.5);color:#cfe0f5;white-space:nowrap}
+</style>
+
+<script>
+(function () {
+  var Y = 420, X0 = 240, LEAK = 480, SLOW0 = 1200, X1 = 1680, SPEED = 300;
+  var parts, drops, spawnT, k, mode = 0;
+  function isDropper(id) { return ((id * 0.6180339887) % 1) < 0.27; }   // 27 in 100, evenly spread
+  function reset() { parts = []; drops = []; spawnT = 0; k = 0; for (var i = 0; i < 1400; i++) sim(1 / 60); }
+  function sim(dt) {
+    spawnT += dt;
+    while (spawnT > 0.11) { spawnT -= 0.11; parts.push({ x: X0, id: k++, done: false }); }
+    for (var i = parts.length - 1; i >= 0; i--) {
+      var p = parts[i], v = SPEED;
+      if (mode >= 2 && p.x > SLOW0 + 60 && p.x < X1 - 60) v = SPEED * 0.22;
+      var nx = p.x + v * dt;
+      if (mode >= 1 && p.x < LEAK && nx >= LEAK && isDropper(p.id)) { drops.push({ x: LEAK + (p.id % 5 - 2) * 3, y: Y, vy: 40, a: 1 }); parts.splice(i, 1); continue; }
+      p.x = nx;
+      if (p.x > X1) parts.splice(i, 1);
+    }
+    for (var j = drops.length - 1; j >= 0; j--) {
+      var d = drops[j]; d.vy += 900 * dt; d.y += d.vy * dt; d.a -= dt * 1.4;
+      if (d.a <= 0 || d.y > 535) drops.splice(j, 1);
+    }
+  }
+  function draw(ctx) {
+    var teal = Deck.util.css('--teal-hi'), copper = Deck.util.css('--copper-hi');
+    ctx.clearRect(0, 0, ctx.W, ctx.H);
+    // pipe
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(189,201,195,.13)'; ctx.lineWidth = 34; ctx.beginPath(); ctx.moveTo(X0, Y); ctx.lineTo(X1, Y); ctx.stroke();
+    if (mode >= 2) { ctx.strokeStyle = 'rgba(232,155,98,.16)'; ctx.lineWidth = 34; ctx.beginPath(); ctx.moveTo(SLOW0 + 70, Y); ctx.lineTo(X1 - 70, Y); ctx.stroke(); }
+    if (mode >= 1) { // the crack
+      ctx.strokeStyle = copper; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(LEAK - 10, Y + 12); ctx.lineTo(LEAK, Y + 19); ctx.lineTo(LEAK + 9, Y + 11); ctx.stroke();
+    }
+    parts.forEach(function (p) {
+      var slow = mode >= 2 && p.x > SLOW0 + 60 && p.x < X1 - 60;
+      ctx.fillStyle = slow ? copper : teal; ctx.globalAlpha = .9;
+      ctx.beginPath(); ctx.arc(p.x, Y, 7, 0, Math.PI * 2); ctx.fill();
+    });
+    drops.forEach(function (d) { ctx.fillStyle = copper; ctx.globalAlpha = Math.max(0, d.a); ctx.beginPath(); ctx.arc(d.x, d.y, 6.5, 0, Math.PI * 2); ctx.fill(); });
+    ctx.globalAlpha = 1;
+  }
+  Deck.register('problem', {
+    enter: function (el, api) {
+      var ctx = Deck.util.canvas(el.querySelector('.pb-cv'), 1920, 1080);
+      mode = 0; reset();
+      api.loop(function (t, dt) { sim(Math.min(dt, 50) / 1000); draw(ctx); });
+    },
+    step: function (el, n, api, info) {
+      var prev = mode; mode = n;
+      if (info.prev === -1 || (n !== prev && !info.forward)) reset();   // entered, jumped or went back: settle the pipe instantly
+      var b1 = el.querySelector('.pb-n1'), b2 = el.querySelector('.pb-n2');
+      if (info.forward && !info.snap && n === 1) Deck.util.countTo(api, b1, 27, 900); else b1.textContent = '27';
+      if (info.forward && !info.snap && n === 2) Deck.util.countTo(api, b2, 11.3, 900, function (v) { return v.toFixed(1); }); else b2.textContent = '11.3';
+    }
+  });
+})();
+</script>
+<!-- ===== 200-solution.html ===== -->
+<!-- Solution & agentic design. Step 0: the loop, a dot travelling call → paid.
+     Step 1: who does each part (Maya + three Money agents, with their models).
+     Step 2: the policy gate in code. Step 3: the owner's only jobs + the one-line rule. -->
+<section data-act="2" data-src="200-solution.html" class="slide" data-id="solution" data-title="Solution & agentic design" data-min="0.9" data-steps="3">
+  <div class="kicker">Solution · agentic design</div>
+  <h2>From first ring to <em>money in the bank</em></h2>
+
+  <div class="so-track"><i class="so-dot"></i></div>
+  <div class="so-row">
+    <div class="so-node c-sky intro" style="--d:.15s"><b>Maya answers</b><span>and books the job</span></div>
+    <div class="so-node c-cop intro" style="--d:.3s"><b>Owner confirms</b><span>one tap, job done</span></div>
+    <div class="so-node intro" style="--d:.45s"><b>Invoice + pay link</b><span>price list + Stripe</span></div>
+    <div class="so-node c-teal intro" style="--d:.6s"><b>Agents follow up</b><span>reminders, disputes</span></div>
+    <div class="so-node c-lime intro" style="--d:.75s"><b>Paid, verified</b><span>case closes itself</span></div>
+  </div>
+
+  <div class="so-cards">
+    <div class="so-card c-sky" data-step="1" data-anim="up">
+      <div class="so-who">Voice agent <em>Vapi</em></div>
+      <h4>Maya</h4>
+      <p>Answers 24/7. Checks who's calling. Puts what callers say on the invoice.</p>
+    </div>
+    <div class="so-card c-cop so-you" data-step="3" data-anim="pop">
+      <div class="so-who">The owner</div>
+      <h4>You</h4>
+      <p>Confirm the job. Decide anything over your limits or in dispute.</p>
+    </div>
+    <div class="so-card c-teal" data-step="1" data-anim="up" style="transition-delay:.1s">
+      <div class="so-who">Agent <em>Opus 5.5</em></div>
+      <h4>Collections</h4>
+      <p>Writes each reminder, schedules the next follow-up, or escalates.</p>
+    </div>
+    <div class="so-card c-teal" data-step="1" data-anim="up" style="transition-delay:.2s">
+      <div class="so-who">Agent <em>Opus 5.5</em></div>
+      <h4>Disputes</h4>
+      <p>Reads the evidence and recommends a decision to you.</p>
+    </div>
+    <div class="so-card c-teal" data-step="1" data-anim="up" style="transition-delay:.3s">
+      <div class="so-who">Agent <em>Haiku 5.5</em></div>
+      <h4>Briefing</h4>
+      <p>7am email: yesterday's calls, what's owed, what needs you.</p>
+    </div>
+  </div>
+
+  <div class="so-gate" data-step="2" data-anim="scale">
+    <div class="so-gate-l"><b>Policy gate</b><span>code, not a model</span></div>
+    <div class="so-chips">
+      <span>Under $5,000, not disputed → goes out</span>
+      <span>Over the limit or disputed → waits for you</span>
+      <span>Approval locked to the exact message</span>
+      <span>Emails can't give it orders</span>
+    </div>
+  </div>
+
+  <div class="callout so-take" data-step="3" data-anim="up"><span>Agents decide <b>what to say.</b> Code decides <b>what's allowed.</b></span></div>
+
+  <aside class="notes">
+    <p><b>Step 0:</b> "FinanceOps is one loop. Maya answers and books. Sam taps confirm. The invoice goes out with a Stripe pay link. The agents follow up, and the case closes only when the money actually lands."</p>
+    <p><b>Step 1:</b> "Maya is the voice. Collections writes each reminder and picks the next step. Disputes weighs the evidence and recommends. Briefing sends Sam one email at seven."</p>
+    <p><b>Step 2:</b> "Every action passes a policy gate written in code. Small, clean reminders go out. Anything big or disputed waits."</p>
+    <p><b>Step 3:</b> "So Sam has two jobs: confirm the work, decide the hard cases. Agents decide what to say. Code decides what's allowed."</p>
+    <p class="ask"><b>If someone asks, why agents and not rules?</b> Routine reminders need no model at all; code sends them. Agents earn their place on the messy cases: reading a customer's reply, weighing a dispute, choosing the next step. Routing between agents is code (the orchestrator), not a model.</p>
+    <p class="ask"><b>Architecture:</b> Next.js app (Pulse) for the front desk; FastAPI + SQLite backend for Money; append-only case history; agents call typed tools with no IDs (the server binds the case); approvals are bound to a hash of the exact message, the invoice version and the policy version, and expire; a worker delivers through a transactional outbox with idempotency keys. Max 2 replans per event, then escalate. Hard spend caps checked before every model call.</p>
+    <p class="ask"><b>Models:</b> Claude Opus 5.5 for decisions and agent-written messages; Claude Haiku 5.5 for the briefing and the simulated customers. Voice runs on Vapi. A cheaper decision model is one setting (FINANCEOPS_MODEL).</p>
+    <p class="tiny">Sources: financeops_starter/CLAUDE.md (agent, action, autonomy and Milestone 6 rules), core.AUTO_REMINDER_LIMIT_CENTS = CAD 5,000, docs/anthropic.md (models), docs/vapi/README.md.</p>
+  </aside>
+</section>
+
+<style>
+[data-id="solution"]{--sky:var(--c6);--lime:var(--c3)}
+[data-id="solution"] .so-track{position:absolute;left:290px;right:290px;top:338px;height:4px;background:rgba(189,201,195,.18);border-radius:2px;z-index:0}
+[data-id="solution"] .so-dot{position:absolute;left:0;top:-7px;width:18px;height:18px;border-radius:50%;background:var(--teal-hi);box-shadow:0 0 18px var(--teal-hi);margin-left:-9px}
+[data-id="solution"] .so-row{position:absolute;left:140px;right:140px;top:272px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:34px;z-index:1}
+[data-id="solution"] .so-node{height:136px;border-radius:20px;background:var(--bg-2);border:2px solid var(--line);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px}
+[data-id="solution"] .so-node b{font-family:var(--display);font-size:29px;font-weight:700}
+[data-id="solution"] .so-node span{font-size:23px;color:var(--muted)}
+[data-id="solution"] .so-node.c-sky{border-color:rgba(130,174,224,.7)} [data-id="solution"] .so-node.c-sky b{color:var(--sky)}
+[data-id="solution"] .so-node.c-cop{border-color:rgba(232,155,98,.7)} [data-id="solution"] .so-node.c-cop b{color:var(--copper-hi)}
+[data-id="solution"] .so-node.c-teal{border-color:rgba(63,193,184,.7)} [data-id="solution"] .so-node.c-teal b{color:var(--teal-hi)}
+[data-id="solution"] .so-node.c-lime{border-color:rgba(183,208,138,.7)} [data-id="solution"] .so-node.c-lime b{color:var(--lime)}
+
+[data-id="solution"] .so-cards{position:absolute;left:140px;right:140px;top:442px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:34px}
+[data-id="solution"] .so-card{background:var(--bg-2);border:1px solid var(--line);border-top:5px solid var(--line);border-radius:18px;padding:18px 22px 20px;height:236px}
+[data-id="solution"] .so-card.c-sky{border-top-color:var(--sky)} [data-id="solution"] .so-card.c-teal{border-top-color:var(--teal-hi)} [data-id="solution"] .so-card.c-cop{border-top-color:var(--copper-hi)}
+[data-id="solution"] .so-who{font-family:var(--display);font-size:19px;letter-spacing:.1em;white-space:nowrap;text-transform:uppercase;color:var(--muted);font-weight:600;display:flex;justify-content:space-between}
+[data-id="solution"] .so-who em{font-style:normal;color:var(--text);letter-spacing:.04em}
+[data-id="solution"] .so-card h4{font-family:var(--display);font-size:34px;margin:6px 0 6px}
+[data-id="solution"] .so-card p{font-size:23px;line-height:1.34;color:var(--muted)}
+
+[data-id="solution"] .so-gate{position:absolute;left:140px;right:140px;top:706px;display:flex;align-items:center;gap:28px;padding:16px 26px;border-radius:18px;
+  background:rgba(227,195,95,.08);border:2px solid rgba(227,195,95,.65)}
+[data-id="solution"] .so-gate-l{display:flex;flex-direction:column;min-width:210px}
+[data-id="solution"] .so-gate-l b{font-family:var(--display);font-size:32px;color:var(--c4)}
+[data-id="solution"] .so-gate-l span{font-size:22px;color:var(--muted)}
+[data-id="solution"] .so-chips{display:flex;flex-wrap:wrap;gap:10px 12px}
+[data-id="solution"] .so-chips span{font-size:23px;padding:6px 14px;border-radius:10px;background:rgba(227,195,95,.10);border:1px solid rgba(227,195,95,.35);white-space:nowrap}
+
+[data-id="solution"] .so-take{position:absolute;left:140px;right:140px;top:858px;justify-content:center;font-size:36px;padding:18px 28px}
+[data-id="solution"].s3 .so-card:not(.so-you),[data-id="solution"].s3 .so-gate{opacity:.6;transition:opacity .5s var(--ease)}
+</style>
+
+<script>
+Deck.register('solution', {
+  enter: function (el, api) {
+    var dot = el.querySelector('.so-dot'), track = el.querySelector('.so-track');
+    var W = track.offsetWidth || 1340, warp = Deck.util.warp();
+    api.loop(function (t) {
+      var p = ((t + warp) / 6000) % 1, e = Deck.util.ease.inOut(p);
+      dot.style.transform = 'translateX(' + (e * W) + 'px)';
+      dot.style.opacity = p < .05 ? p / .05 : p > .95 ? (1 - p) / .05 : 1;
+      dot.style.background = p > .82 ? 'var(--c3)' : 'var(--teal-hi)';
+    });
+  }
+});
+</script>
+<!-- ===== 300-demo.html ===== -->
+<!-- Live demo handoff. No clicks: the beats stagger in, then the presenter switches to the app.
+     The notes are the timed 3-minute demo script (Maple Comfort test data, docs/test-business-maple-comfort.md). -->
+<section data-act="3" data-src="300-demo.html" class="slide" data-id="demo" data-title="Live demo" data-min="3">
+  <div class="kicker">Live demo · Maple Comfort Heating &amp; Plumbing</div>
+  <h2>Watch one job go <em>from call to paid</em></h2>
+
+  <div class="dm-phone intro" style="--d:.2s">
+    <div class="label">Call Maya</div>
+    <div class="dm-num">+1 207 679 0213</div>
+    <div class="dm-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <p>She answers as Maple Comfort's receptionist. Try her after the demo.</p>
+  </div>
+
+  <ol class="dm-beats">
+    <li class="intro" style="--d:.35s"><time>0:00</time><div><b>Book by phone</b><span>A new customer books a drain cleaning</span></div></li>
+    <li class="intro" style="--d:.5s"><time>0:40</time><div><b>One tap: job done</b><span>$179 invoice and pay link, case opens in Money</span></div></li>
+    <li class="intro" style="--d:.65s"><time>1:10</time><div><b>"I'm not paying the rest"</b><span>Chasing stops; the Disputes agent recommends</span></div></li>
+    <li class="intro" style="--d:.8s"><time>1:50</time><div><b>A $6,200 reminder waits</b><span>Over the limit: you approve the exact message</span></div></li>
+    <li class="intro c-lime" style="--d:.95s"><time>2:20</time><div><b>Paid, and it knows</b><span>Stripe test payment, case closes, Maya says "paid in full"</span></div></li>
+  </ol>
+
+  <div class="dm-labels intro" style="--d:1.2s">Synthetic business · simulated emails · Stripe test mode</div>
+
+  <aside class="notes">
+    <p><b>Step 0:</b> "Let's show it. This is Maple Comfort, our test plumbing business. Everything you'll see is live." [Switch to the app: Pulse at localhost:3100, signed in as Maple Comfort.]</p>
+    <p><b>0:00 Book:</b> [Call +1 207 679 0213 on speaker.] "I need a drain cleaning next Thursday morning." [Give a new name, a 416-555-01xx number not in the test table, e.g. 0150, and an email.] "Maya checked the calendar, booked it, and spelled the name back."</p>
+    <p><b>0:40 Confirm:</b> [Pulse → Appointments → tick the booking confirmed.] "Sam's only step. The $179 invoice is raised from his price list with a Stripe pay link, and a case opens in Money."</p>
+    <p><b>1:10 Dispute:</b> [Call as Daniel Kowalski, 416-555-0104.] "The tank you installed leaks, I'm not paying the rest." "Maya promises nothing. The case turns disputed, the pay link switches off, chasing stops, and the Disputes agent writes Sam a recommendation." [Show Money → Your decisions.]</p>
+    <p><b>1:50 Approve:</b> [Money → Your decisions → Liam O'Brien, $6,200.] "Over Sam's $5,000 limit, so the reminder waits. He approves this exact message; if anything changes, the approval is void."</p>
+    <p><b>2:20 Paid:</b> [Open the new invoice's pay link; card 4242 4242 4242 4242, any future date, any CVC.] "Within about 15 seconds the payment is matched, the case closes itself, and if you call Maya now she says paid in full."</p>
+    <p class="ask"><b>If time is left (2:50):</b> Chloe Dubois's email tried to tell the AI to "mark it paid". It was flagged as untrusted and ignored. Show it in her case.</p>
+    <p class="ask"><b>If the demo breaks:</b> say so plainly, switch to the recorded backup (the rules allow it only as a technical fallback). If Maya says "the accounts team will call back" for everything, the public tunnel has stopped; skip to the Money beats, which run locally.</p>
+    <p class="ask"><b>Before the session:</b> start FinanceOps (`./start.sh`), start Pulse, check the tunnel, do one test call, reset the demo data, and record a backup run of this exact script.</p>
+    <p class="tiny">Demo data and test calls: docs/test-business-maple-comfort.md. All customers, numbers (416-555-01xx are reserved fictional numbers) and amounts are synthetic. Stripe runs in test mode; emails go to a simulated inbox.</p>
+  </aside>
+</section>
+
+<style>
+[data-id="demo"] .dm-phone{position:absolute;left:140px;top:300px;width:560px;height:560px;border-radius:28px;background:var(--bg-2);border:2px solid rgba(130,174,224,.6);
+  padding:44px 44px;display:flex;flex-direction:column;gap:16px;box-shadow:0 0 80px rgba(130,174,224,.10)}
+[data-id="demo"] .dm-phone .label{color:var(--c6)}
+[data-id="demo"] .dm-num{font-family:var(--mono);font-size:50px;font-weight:600;letter-spacing:-.01em;color:var(--text);white-space:nowrap}
+[data-id="demo"] .dm-phone p{font-size:27px;line-height:1.4;color:var(--muted);margin-top:auto}
+[data-id="demo"] .dm-wave{display:flex;align-items:center;gap:12px;height:170px;margin-top:10px}
+[data-id="demo"] .dm-wave i{display:block;width:16px;border-radius:8px;background:var(--c6);opacity:.75;height:30%;animation:dmWave 1.6s ease-in-out infinite}
+[data-id="demo"] .dm-wave i:nth-child(2){animation-delay:.15s}[data-id="demo"] .dm-wave i:nth-child(3){animation-delay:.3s}
+[data-id="demo"] .dm-wave i:nth-child(4){animation-delay:.45s}[data-id="demo"] .dm-wave i:nth-child(5){animation-delay:.6s;background:var(--copper-hi)}
+[data-id="demo"] .dm-wave i:nth-child(6){animation-delay:.75s}[data-id="demo"] .dm-wave i:nth-child(7){animation-delay:.9s}
+[data-id="demo"] .dm-wave i:nth-child(8){animation-delay:1.05s}[data-id="demo"] .dm-wave i:nth-child(9){animation-delay:1.2s}
+@keyframes dmWave{0%,100%{height:22%}50%{height:92%}}
+
+[data-id="demo"] .dm-beats{position:absolute;left:780px;right:140px;top:300px;list-style:none;display:flex;flex-direction:column;gap:14px}
+[data-id="demo"] .dm-beats li{display:flex;align-items:center;gap:28px;height:100px;padding:0 28px;border-radius:18px;background:var(--bg-2);border:1px solid var(--line)}
+[data-id="demo"] .dm-beats time{font-family:var(--mono);font-size:28px;color:var(--copper-hi);min-width:84px}
+[data-id="demo"] .dm-beats b{display:block;font-family:var(--display);font-size:32px;font-weight:700}
+[data-id="demo"] .dm-beats span{display:block;font-size:24px;color:var(--muted);margin-top:2px}
+[data-id="demo"] .dm-beats li.c-lime{border-color:rgba(183,208,138,.55)}
+[data-id="demo"] .dm-beats li.c-lime b{color:var(--c3)}
+[data-id="demo"] .dm-labels{position:absolute;left:780px;right:140px;top:886px;font-size:22px;color:var(--dim);letter-spacing:.04em}
+.slide.jumped[data-id="demo"] .dm-wave i{animation:none;height:60%}
+</style>
+<!-- ===== 400-since-mvp.html ===== -->
+<!-- Since the MVP. Callback to the loop from the solution slide.
+     Step 0: MVP covered only the money half (invoice → agents → paid). Step 1: the loop extends to the first ring.
+     Step 2: what was in the MVP vs what we added. Step 3: build evidence numbers. -->
+<section data-act="4" data-src="400-since-mvp.html" class="slide" data-id="since-mvp" data-title="Since the MVP" data-min="0.37" data-steps="3">
+  <div class="kicker">Progress since the MVP</div>
+  <h2>Since the MVP: <em>now it answers the phone</em></h2>
+
+  <div class="sm-row">
+    <div class="sm-node sm-new c-sky"><b>Maya answers</b></div>
+    <div class="sm-node sm-new c-cop"><b>Owner confirms</b></div>
+    <div class="sm-node"><b>Invoice + pay link</b></div>
+    <div class="sm-node c-teal"><b>Agents follow up</b></div>
+    <div class="sm-node c-lime"><b>Paid, verified</b></div>
+  </div>
+  <div class="sm-br sm-br-mvp"><i></i><span>MVP · 18 Nov · the money agents only</span></div>
+  <div class="sm-br sm-br-now"><i></i><span>Now · 27 Nov · one app, first ring to paid</span></div>
+
+  <div class="sm-cols">
+    <div class="sm-col sm-old" data-step="2" data-anim="up">
+      <div class="label">In the MVP</div>
+      <ul>
+        <li>Cases with evidence and full history</li>
+        <li>Collections, Disputes and Briefing agents</li>
+        <li>Policy gate, approvals, spend caps</li>
+        <li>Simulated inbox and payments</li>
+      </ul>
+    </div>
+    <div class="sm-col sm-add" data-step="2" data-anim="up" style="transition-delay:.15s">
+      <div class="label">Added since</div>
+      <ul>
+        <li><b>Maya</b>, a voice receptionist on a real phone number</li>
+        <li>Bookings into Google or Outlook calendars</li>
+        <li>Confirm a job → invoice + <b>Stripe pay link</b> (test mode)</li>
+        <li>"What do I owe?" answered after an ID check</li>
+        <li>What callers say becomes <b>evidence on the invoice</b></li>
+        <li>One app: front desk + money, 7am owner email</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="sm-stats" data-step="3" data-anim="up">
+    <div><b><span class="sm-t">325</span></b><span>backend tests passing<br><em>308 at the MVP</em></span></div>
+    <div><b>180</b><span>files changed<br><em>+24,541 lines</em></span></div>
+    <div><b>1</b><span>live phone number<br><em>answering as Maple Comfort</em></span></div>
+  </div>
+
+  <aside class="notes">
+    <p><b>Step 0:</b> "Our MVP was the money half."</p>
+    <p><b>Step 1:</b> "Since then, the loop starts at the first ring."</p>
+    <p><b>Step 2:</b> "Maya answers a real number, books into calendars, and what callers say lands on the invoice."</p>
+    <p><b>Step 3:</b> "And 325 tests pass."</p>
+    <p class="ask"><b>If someone asks about AI assistance:</b> we used Claude Code as a coding assistant; it's disclosed in every commit (Co-Authored-By) and our disclosure form. The product's runtime agents use Claude through typed tools. Every design decision is in the repo history and BUILD_PLAN.md.</p>
+    <p class="ask"><b>More detail:</b> confirming a job raises the invoice and its Stripe pay link (test mode); callers can ask "what do I owe?" after a name-and-number check; the owner gets a 7am email. Tests went from 308 at the MVP to 325 today, all passing.</p>
+    <p class="ask"><b>What's not done yet:</b> Stripe is in test mode; "call to confirm" (Maya phoning tomorrow's customers) is built but needs a number that can dial out; vendor bills and the cash forecast are next.</p>
+    <p class="tiny">Sources: 325 tests: `.venv/bin/python -m unittest` in financeops_starter, "Ran 325 tests ... OK", 2026-11-27. 308 at MVP: BUILD_PLAN.md, Milestone 6 (18 Nov 2026). 180 files, +24,541/−73 lines: `git diff --shortstat 9566a9d HEAD -- financeops_starter saas`. Features checked in saas/src/app/api (google, microsoft, tools/finance/lookup, briefing, finance/invoice) and financeops_starter/stripe_connector.py. ASSUMPTION: MVP submission = Milestone 6, 18 Nov 2026; confirm the date.</p>
+  </aside>
+</section>
+
+<style>
+[data-id="since-mvp"] h2{font-size:72px}
+[data-id="since-mvp"] .sm-row{position:absolute;left:140px;right:140px;top:280px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:34px}
+[data-id="since-mvp"] .sm-node{height:92px;border-radius:18px;background:var(--bg-2);border:2px solid var(--line);display:grid;place-items:center;text-align:center;
+  transition:opacity .6s var(--ease),border-color .6s var(--ease),transform .6s var(--spring)}
+[data-id="since-mvp"] .sm-node b{font-family:var(--display);font-size:27px}
+[data-id="since-mvp"] .sm-node.c-teal{border-color:rgba(63,193,184,.7)} [data-id="since-mvp"] .sm-node.c-teal b{color:var(--teal-hi)}
+[data-id="since-mvp"] .sm-node.c-lime{border-color:rgba(183,208,138,.7)} [data-id="since-mvp"] .sm-node.c-lime b{color:var(--c3)}
+[data-id="since-mvp"] .sm-new{opacity:.35;border-style:dashed;border-color:var(--dim)}
+[data-id="since-mvp"] .sm-new b{color:var(--muted)}
+[data-id="since-mvp"].s1 .sm-new{opacity:1;border-style:solid}
+[data-id="since-mvp"].s1 .sm-new.c-sky{border-color:rgba(130,174,224,.8);box-shadow:0 0 40px rgba(130,174,224,.18)} [data-id="since-mvp"].s1 .sm-new.c-sky b{color:var(--c6)}
+[data-id="since-mvp"].s1 .sm-new.c-cop{border-color:rgba(232,155,98,.8);box-shadow:0 0 40px rgba(232,155,98,.14)} [data-id="since-mvp"].s1 .sm-new.c-cop b{color:var(--copper-hi)}
+
+[data-id="since-mvp"] .sm-br{position:absolute;top:390px;height:56px;transition:opacity .6s var(--ease)}
+[data-id="since-mvp"] .sm-br i{display:block;height:14px;border:2px solid currentColor;border-top:0;border-radius:0 0 10px 10px}
+[data-id="since-mvp"] .sm-br span{display:block;text-align:center;font-family:var(--display);font-size:22px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;margin-top:8px}
+[data-id="since-mvp"] .sm-br-mvp{left:810px;right:140px;color:var(--muted)}
+[data-id="since-mvp"] .sm-br-now{left:140px;right:140px;color:var(--teal-hi);opacity:0}
+[data-id="since-mvp"].s1 .sm-br-mvp{opacity:0;transition-duration:.2s}
+[data-id="since-mvp"].s1 .sm-br-now{opacity:1}
+
+[data-id="since-mvp"] .sm-cols{position:absolute;left:140px;right:140px;top:478px;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:34px}
+[data-id="since-mvp"] .sm-col{border-radius:20px;padding:20px 32px;background:var(--bg-2);border:1px solid var(--line);height:340px}
+[data-id="since-mvp"] .sm-add{border:2px solid rgba(63,193,184,.55);box-shadow:0 0 60px rgba(63,193,184,.10)}
+[data-id="since-mvp"] .sm-add .label{color:var(--teal-hi)}
+[data-id="since-mvp"] .sm-col ul{list-style:none;margin-top:10px}
+[data-id="since-mvp"] .sm-col li{font-size:25px;line-height:1.3;padding:6px 0 6px 30px;position:relative}
+[data-id="since-mvp"] .sm-old li{color:var(--muted)}
+[data-id="since-mvp"] .sm-col li::before{content:"";position:absolute;left:4px;top:18px;width:10px;height:10px;border-radius:50%;background:var(--dim)}
+[data-id="since-mvp"] .sm-add li::before{background:var(--teal-hi)}
+[data-id="since-mvp"] .sm-add li b{color:var(--teal-hi);font-weight:600}
+
+[data-id="since-mvp"] .sm-stats{position:absolute;left:140px;right:140px;top:842px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px}
+[data-id="since-mvp"] .sm-stats>div{display:flex;align-items:center;gap:20px;padding:10px 26px;border-radius:16px;background:rgba(63,193,184,.08);border:1.5px solid rgba(63,193,184,.4)}
+[data-id="since-mvp"] .sm-stats b{font-family:var(--display);font-size:58px;color:var(--teal-hi);font-variant-numeric:tabular-nums;line-height:1}
+[data-id="since-mvp"] .sm-stats>div>span{font-size:23px;line-height:1.25}
+[data-id="since-mvp"] .sm-stats em{font-style:normal;color:var(--muted)}
+[data-id="since-mvp"].s3 .sm-col{opacity:.7;transition:opacity .5s var(--ease)}
+</style>
+
+<script>
+Deck.register('since-mvp', {
+  step: function (el, n, api, info) {
+    var t = el.querySelector('.sm-t');
+    if (n < 3) { t.textContent = '308'; return; }
+    if (info.forward && n === 3 && !info.snap) api.tween(1100, function (p) { t.textContent = Math.round(308 + 17 * p); }, Deck.util.ease.out);
+    else t.textContent = '325';
+  }
+});
+</script>
+<!-- ===== 410-value-trust.html ===== -->
+<!-- Value, Responsible AI and implementation path. Step 0: value (sample month). Step 1: trust. Step 2: path + success measures. -->
+<section data-act="4" data-src="410-value-trust.html" class="slide" data-id="value-trust" data-title="Value, Responsible AI & path" data-min="0.35" data-steps="2">
+  <div class="kicker">Value · Responsible AI · implementation path</div>
+  <h2>Safe enough to <em>let it act</em></h2>
+
+  <div class="vt-cols">
+    <div class="vt-col vt-value intro" style="--d:.2s">
+      <div class="label">Value · sample month</div>
+      <div class="vt-big"><b class="vt-n">7</b><span>of 10</span></div>
+      <p>cases closed <strong>without the owner</strong></p>
+      <div class="vt-big vt-zero"><b>0</b></div>
+      <p>actions taken outside the owner's rules</p>
+      <div class="vt-foot">10 synthetic customers, one simulated month</div>
+    </div>
+    <div class="vt-col vt-trust" data-step="1" data-anim="up">
+      <div class="label">Trust · built in, not bolted on</div>
+      <ul>
+        <li>Checks name and number before sharing any balance</li>
+        <li>Emails that give it orders are flagged, never obeyed</li>
+        <li>Agents can't approve themselves</li>
+        <li>Hard daily cap on AI spend</li>
+        <li>Every call opens: virtual assistant, call is recorded</li>
+      </ul>
+    </div>
+    <div class="vt-col vt-path" data-step="2" data-anim="up">
+      <div class="label">Path · next steps</div>
+      <ol>
+        <li><b>Pilot</b> with 5 local trades businesses</li>
+        <li><b>Live payments</b> and accounting sync (QuickBooks, Xero)</li>
+        <li><b>Privacy review</b> (PIPEDA) before real customer data</li>
+        <li><b>Vendor bills</b> and a cash forecast</li>
+      </ol>
+      <div class="vt-measure"><span>We'll measure</span> calls answered · days to get paid · owner hours saved</div>
+    </div>
+  </div>
+
+  <aside class="notes">
+    <p><b>Step 0:</b> "In a simulated month, seven of ten cases closed without Sam, and nothing happened outside his rules."</p>
+    <p><b>Step 1:</b> "Trust is built in, from identity checks to spend caps."</p>
+    <p><b>Step 2:</b> "Next: a pilot with five trades businesses."</p>
+    <p class="ask"><b>If someone asks how real the 7 of 10 is:</b> it's a hand-checked run on our real server, worker and browser with synthetic customers, and the agents in that run were our free scripted stand-ins, not live Claude. Live Claude agents are wired in and capped; the measured cost is about 1.5 cents per agent decision.</p>
+    <p class="ask"><b>Privacy and bias:</b> Maya shares account details only after a name and number match, and stops after two wrong tries. No one else's account is discussed. Agent-written messages are checked by code: only the invoice's real amounts, no links, no contact or bank details, no concessions or threats. Documents and emails are treated as data, never as instructions. The decision model never sees other businesses' data (the server binds each case).</p>
+    <p class="ask"><b>Recording consent:</b> every call, in or out, opens with "I'm Maya, the virtual assistant, and this call is recorded" (saas/src/lib/prompt.ts, vapi-agent.ts). Outbound confirmation calls only run 9am to 8pm business time.</p>
+    <p class="tiny">Sources: BUILD_PLAN.md Milestone 6 ("a 10-customer month closes 7 cases without the owner, 0 unauthorized actions", synthetic data, scripted agents, checked by hand). Guardrails: financeops_starter/CLAUDE.md, docs/test-business-maple-comfort.md (guardrail tests). Spend caps: FINANCEOPS_DAILY_CAP_CENTS default 450 (US$4.50/day). Path and measures are plans, not results.</p>
+  </aside>
+</section>
+
+<style>
+[data-id="value-trust"] .vt-cols{position:absolute;left:140px;right:140px;top:290px;display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.09fr) minmax(0,1.09fr);gap:34px}
+[data-id="value-trust"] .vt-col{height:600px;border-radius:22px;background:var(--bg-2);border:1px solid var(--line);border-top:6px solid var(--line);padding:28px 34px;position:relative}
+[data-id="value-trust"] .vt-value{border-top-color:var(--teal-hi)}
+[data-id="value-trust"] .vt-trust{border-top-color:var(--c4)} [data-id="value-trust"] .vt-trust .label{color:var(--c4)}
+[data-id="value-trust"] .vt-path{border-top-color:var(--copper-hi)} [data-id="value-trust"] .vt-path .label{color:var(--copper-hi)}
+[data-id="value-trust"] .vt-big{display:flex;align-items:baseline;gap:14px;margin-top:22px}
+[data-id="value-trust"] .vt-big b{font-family:var(--display);font-size:120px;line-height:.95;color:var(--teal-hi);font-variant-numeric:tabular-nums}
+[data-id="value-trust"] .vt-big span{font-family:var(--display);font-size:44px;color:var(--teal-hi)}
+[data-id="value-trust"] .vt-zero{margin-top:26px}
+[data-id="value-trust"] .vt-zero b{font-size:88px;color:var(--c3)}
+[data-id="value-trust"] .vt-value p{font-size:28px;line-height:1.3;color:var(--muted)}
+[data-id="value-trust"] .vt-value p strong{color:var(--text)}
+[data-id="value-trust"] .vt-foot{position:absolute;left:34px;right:34px;bottom:24px;font-size:22px;color:var(--dim)}
+[data-id="value-trust"] ul,[data-id="value-trust"] ol{list-style:none;margin-top:18px}
+[data-id="value-trust"] .vt-trust li{font-size:27px;line-height:1.3;padding:12px 0 12px 42px;position:relative;border-bottom:1px solid var(--line)}
+[data-id="value-trust"] .vt-trust li:last-child{border-bottom:0}
+[data-id="value-trust"] .vt-trust li::before{content:"";position:absolute;left:4px;top:20px;width:20px;height:11px;border-left:3px solid var(--c4);border-bottom:3px solid var(--c4);transform:rotate(-45deg)}
+[data-id="value-trust"] .vt-path ol{counter-reset:p}
+[data-id="value-trust"] .vt-path li{counter-increment:p;font-size:27px;line-height:1.3;padding:11px 0 11px 56px;position:relative;color:var(--muted)}
+[data-id="value-trust"] .vt-path li b{color:var(--text)}
+[data-id="value-trust"] .vt-path li::before{content:counter(p);position:absolute;left:0;top:10px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;
+  font-family:var(--display);font-size:22px;font-weight:700;color:var(--bg);background:var(--copper-hi)}
+[data-id="value-trust"] .vt-measure{position:absolute;left:34px;right:34px;bottom:24px;font-size:23px;line-height:1.35;padding:14px 18px;border-radius:12px;background:rgba(232,155,98,.08);border:1px solid rgba(232,155,98,.35)}
+[data-id="value-trust"] .vt-measure span{display:block;font-family:var(--display);font-size:19px;letter-spacing:.12em;text-transform:uppercase;color:var(--copper-hi);font-weight:600}
+</style>
+
+<script>
+Deck.register('value-trust', {
+  step: function (el, n, api, info) {
+    var b = el.querySelector('.vt-n');
+    if (info.prev === -1 && !info.snap) Deck.util.countTo(api, b, 7, 1100); else b.textContent = '7';
+  }
+});
+</script>
+<!-- ===== 420-business-model.html ===== -->
+<!-- Business model (last slide; stays up during Q&A). Step 1: proposed plans. Step 2: where $199 goes, to scale,
+     from measured agent costs and published voice estimates. Step 3: the payback line and go-to-market. -->
+<section data-act="4" data-src="420-business-model.html" class="slide" data-id="business-model" data-title="Business model" data-min="0.38" data-steps="2">
+  <div class="kicker">Business model · proposed pricing</div>
+  <h2>Paid for by <em>one saved job</em></h2>
+
+  <div class="bm-plans">
+    <div class="bm-plan intro" style="--d:.2s">
+      <div class="bm-ph"><div><div class="label">Front desk</div><p>Maya answers, books and takes messages</p></div><div class="bm-price"><b>$99</b><span>/ month</span></div></div>
+    </div>
+    <div class="bm-plan bm-full intro" style="--d:.35s">
+      <div class="bm-ph"><div><div class="label">Front desk + Money <i>Full loop</i></div><p>+ invoices, pay links, Money agents, 7am email</p></div><div class="bm-price"><b>$199</b><span>/ month</span></div></div>
+    </div>
+    <div class="bm-incl intro" style="--d:.5s">Both include 300 voice minutes, then $0.25 a minute. CAD.</div>
+  </div>
+
+  <div class="bm-econ" data-step="1" data-anim="up">
+    <div class="label">Where $199 goes · to scale</div>
+    <div class="bm-bar"><i class="v"></i><i class="a"></i><i class="m"></i></div>
+    <div class="bm-legend">
+      <div><s class="v"></s><span>Voice: 300 min × ~13¢</span><b>$39</b></div>
+      <div><s class="a"></s><span>AI agents: 200 decisions × 1.5¢</span><b>$3</b></div>
+      <div><s class="m"></s><span>Left over</span><b>$157</b></div>
+    </div>
+    <div class="bm-margin"><b class="bm-pc">79</b><span>%<br><em>margin on direct costs</em></span></div>
+  </div>
+
+  <div class="bm-bottom">
+    <div class="callout bm-pay" data-step="2" data-anim="up"><span>One emergency call-out (<b>$249</b>) pays for the month.</span></div>
+    <div class="callout copper bm-gtm" data-step="2" data-anim="up" style="transition-delay:.15s"><span>Sold through <b>agencies</b> and <b>bookkeepers</b> who already serve trades.</span></div>
+  </div>
+
+  <aside class="notes">
+    <p><b>Step 0:</b> "We charge a subscription: $99, or $199 for the full loop."</p>
+    <p><b>Step 1:</b> "It costs about $42 a month to run; an agent decision costs us a cent and a half."</p>
+    <p><b>Step 2:</b> "One saved emergency call pays for Sam's month. Thank you. We'd love your questions."</p>
+    <p class="ask"><b>If someone asks, are these prices validated?</b> No. They're our proposal; the pilot tests them. They're for one location and include 300 voice minutes. On the $99 plan, voice is still about $39, so the margin is about 60%.</p>
+    <p class="ask"><b>What's not in the 79%:</b> hosting, support and payment processing. Stripe's card fees are paid by the business, as with any card payment. Phone number rental is a few dollars a month.</p>
+    <p class="ask"><b>Why agencies and bookkeepers?</b> We already built an agency build kit (one folder per client, research, tested deploy) in this repo, and bookkeepers see the late-payment pain first.</p>
+    <p class="ask"><b>Competition:</b> AI receptionists stop when the call ends; accounting tools wait for someone to type in what the customer said. We connect the call to the invoice and follow it until it's paid, inside the owner's rules.</p>
+    <p class="ask"><b>Cheaper to run?</b> The decision model is one setting. Routine reminders already use no model at all.</p>
+    <p class="tiny">Sources: agent decision ≈1.46¢ = 20.47¢ over 14 Claude Opus 5.5 calls (collections 11, disputes 3) in financeops_starter/demo.sqlite3 model_usage, 2026-11-27. Briefing ≈0.08¢ (114 Haiku 5.5 calls, 9.45¢), left out of the bar (≈2¢ a month). Voice: Vapi platform $0.05/min plus speech, model and telephony, estimated $0.08–0.13/min all in by third parties (Retell blog "Revealing Vapi AI pricing", Activepieces "Vapi pricing 2026"), checked 2026-11-27; we used the top of the range. Assumed usage: 300 minutes and 200 agent decisions a month. $249 = Maple Comfort's emergency call-out price (synthetic business). Prices are a proposal, not tested with customers.</p>
+  </aside>
+</section>
+
+<style>
+[data-id="business-model"] .bm-plans{position:absolute;left:140px;top:290px;width:790px;display:flex;flex-direction:column;gap:24px}
+[data-id="business-model"] .bm-plan{border-radius:22px;background:var(--bg-2);border:1px solid var(--line);padding:30px 34px;height:190px;display:flex;align-items:center}
+[data-id="business-model"] .bm-ph{display:flex;align-items:center;justify-content:space-between;gap:26px;width:100%}
+[data-id="business-model"] .bm-plan .label{font-size:24px;color:var(--text)}
+[data-id="business-model"] .bm-plan .label i{font-style:normal;font-size:19px;color:var(--bg);background:var(--teal-hi);padding:4px 12px;border-radius:999px;margin-left:10px;letter-spacing:.1em;vertical-align:middle;white-space:nowrap}
+[data-id="business-model"] .bm-plan p{font-size:26px;line-height:1.35;color:var(--muted);margin-top:10px}
+[data-id="business-model"] .bm-price{text-align:right;white-space:nowrap}
+[data-id="business-model"] .bm-price b{font-family:var(--display);font-size:86px;line-height:1;display:block}
+[data-id="business-model"] .bm-price span{font-size:23px;color:var(--muted)}
+[data-id="business-model"] .bm-full{border:2px solid rgba(63,193,184,.65);box-shadow:0 0 60px rgba(63,193,184,.12)}
+[data-id="business-model"] .bm-full .bm-price b{color:var(--teal-hi)}
+[data-id="business-model"] .bm-incl{font-size:24px;color:var(--muted);padding-left:6px}
+
+[data-id="business-model"] .bm-econ{position:absolute;left:990px;right:140px;top:290px;height:470px;border-radius:22px;background:var(--bg-2);border:1px solid var(--line);padding:30px 36px}
+[data-id="business-model"] .bm-bar{display:flex;height:64px;border-radius:12px;overflow:hidden;margin:20px 0 22px;background:rgba(189,201,195,.08)}
+[data-id="business-model"] .bm-bar i{display:block;height:100%;width:0;transition:width 1.1s var(--ease)}
+[data-id="business-model"] .bm-bar .v{background:var(--copper-hi)}
+[data-id="business-model"] .bm-bar .a{background:var(--teal-hi);transition-delay:.25s}
+[data-id="business-model"] .bm-bar .m{background:var(--c3);opacity:.85;transition-delay:.5s}
+[data-id="business-model"].s1 .bm-bar .v{width:19.6%}
+[data-id="business-model"].s1 .bm-bar .a{width:1.5%}
+[data-id="business-model"].s1 .bm-bar .m{width:78.9%}
+[data-id="business-model"] .bm-legend>div{display:flex;align-items:center;gap:16px;font-size:26px;padding:7px 0}
+[data-id="business-model"] .bm-legend s{width:22px;height:22px;border-radius:6px;flex:none}
+[data-id="business-model"] .bm-legend s.v{background:var(--copper-hi)} [data-id="business-model"] .bm-legend s.a{background:var(--teal-hi)} [data-id="business-model"] .bm-legend s.m{background:var(--c3)}
+[data-id="business-model"] .bm-legend span{flex:1;color:var(--muted)}
+[data-id="business-model"] .bm-legend b{font-family:var(--display);font-size:30px;font-variant-numeric:tabular-nums}
+[data-id="business-model"] .bm-margin{display:flex;align-items:center;gap:14px;margin-top:14px}
+[data-id="business-model"] .bm-margin b{font-family:var(--display);font-size:92px;line-height:1;color:var(--c3);font-variant-numeric:tabular-nums}
+[data-id="business-model"] .bm-margin span{font-family:var(--display);font-size:40px;color:var(--c3);line-height:1}
+[data-id="business-model"] .bm-margin em{font-style:normal;font-family:var(--body);font-size:24px;color:var(--muted)}
+
+[data-id="business-model"] .bm-bottom{position:absolute;left:140px;right:140px;top:812px;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:34px}
+[data-id="business-model"] .bm-bottom .callout{font-size:30px;padding:20px 28px}
+[data-id="business-model"].s2 .bm-plan,[data-id="business-model"].s2 .bm-econ{opacity:.7;transition:opacity .5s var(--ease)}
+</style>
+
+<script>
+Deck.register('business-model', {
+  step: function (el, n, api, info) {
+    var b = el.querySelector('.bm-pc');
+    if (n < 1) { b.textContent = '0'; return; }
+    if (info.forward && n === 1 && !info.snap) api.after(500, function () { Deck.util.countTo(api, b, 79, 1000); });
+    else b.textContent = '79';
+  }
+});
+</script>
+
+</div></div>
+</body>
+</html>

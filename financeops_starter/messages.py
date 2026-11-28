@@ -137,7 +137,7 @@ def _facts(invoice, refs):
             f"Our references: {', '.join(refs)}.")
 
 
-def render(kind, invoice, evidence_ids, contact, policy, agent_text=None):
+def render(kind, invoice, evidence_ids, contact, policy, agent_text=None, pay_url=None):
     """Build the exact message for an action from stored facts.
 
     contact/policy may be None (nothing on file yet). The payload is still
@@ -175,6 +175,10 @@ def render(kind, invoice, evidence_ids, contact, policy, agent_text=None):
             "We are not requesting further payment until this is resolved.\n\n"
             "(Simulated message from the FinanceOps demo. No real email was sent.)"
         )
+    if pay_url and kind == "collection_reminder":
+        # Added by code from the stored Stripe link, never by the agent.
+        marker = "\n\n(Simulated message"
+        body = body.replace(marker, f"\n\nPay online: {pay_url}" + marker, 1)
     return {
         "simulated": True,
         "channel": contact["channel"] if contact else None,

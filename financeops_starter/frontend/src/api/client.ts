@@ -2,6 +2,7 @@
 // contract types (schema.d.ts, made by `npm run gen:api` from the frozen
 // openapi.json), so a backend shape change shows up as a type error here.
 import type { components } from './schema';
+import { API_BASE } from '../embed';
 
 type Schemas = components['schemas'];
 export type CaseSummary = Schemas['CaseSummary'];
@@ -16,6 +17,7 @@ export type ScenarioList = Schemas['ScenarioListOut'];
 export type ScenarioLoad = Schemas['ScenarioLoadOut'];
 export type InvoiceOut = Schemas['InvoiceOut'];
 export type ReplyOut = Schemas['ReplyOut'];
+export type PaymentLink = Schemas['PaymentLinkOut'];
 export type Inbox = Schemas['InboxOut'];
 export type WorkerRunIn = Schemas['WorkerRunIn'];
 export type WorkerRunOut = Schemas['WorkerRunOut'];
@@ -119,7 +121,7 @@ async function request<T>(
 
   let response: Response;
   try {
-    response = await fetch(path, {
+    response = await fetch(API_BASE + path, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -163,6 +165,8 @@ export function api(token: string | null) {
         token,
       ),
     workspace: (caseId: string) => request<Workspace>('GET', `/cases/${seg(caseId)}/workspace`, token),
+    paymentLink: (invoiceId: string) =>
+      request<PaymentLink>('GET', `/invoices/${seg(invoiceId)}/payment-link`, token),
     propose: (caseId: string, body: ProposalIn) =>
       request<Action>('POST', `/cases/${seg(caseId)}/actions`, token, body),
     approve: (actionId: string, payloadHash: string) =>

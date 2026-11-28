@@ -20,7 +20,7 @@ def build_demo_router(core, require_owner, get_model_client, db_path):
     raises unless the owner token matches; get_model_client() returns the model client."""
     # Imported here: api.py imports this module, and the request models live there.
     from api import (ClockIn, ContactIn, DemoRunIn, DisputeIn, EvidenceIn, GeneratorIn, InvoiceIn,
-                     SettlementIn, WorkerRunIn, _invoice_out)
+                     SettlementIn, WalkthroughIn, WorkerRunIn, _invoice_out)
 
     demo = APIRouter(prefix="/demo", tags=["demo: synthetic events"])
 
@@ -121,6 +121,16 @@ def build_demo_router(core, require_owner, get_model_client, db_path):
     def demo_run(body: DemoRunIn, fc: FinanceCore = Depends(core)):
         """Load a reactive synthetic business (simulated customers answer what the
         agents actually send) and start playback. The worker loop does the rest."""
-        return generator.load_reactive(fc, body.seed, body.customers, body.months, body.speed)
+        return generator.load_reactive(fc, body.seed, body.customers, body.months, body.speed, body.showcase)
+
+    @demo.post("/walkthrough", response_model=schemas.WalkthroughOut, responses=schemas.OWNER_ERRORS)
+    def demo_walkthrough(body: WalkthroughIn, fc: FinanceCore = Depends(core),
+                         authorization: Optional[str] = Header(default=None)):
+        """Live demo ("show the whole flow"): the invoice's customer becomes a simulated customer who pays
+        after the first reminder, and the SIMULATED clock jumps to that reminder day and stays paused. The
+        worker then runs the paid Collections agent, so this needs the owner token."""
+        require_owner(authorization)
+        import customer_sim
+        return customer_sim.start_walkthrough(fc, body.invoice_id, body.first_name)
 
     return demo

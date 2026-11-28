@@ -1,3 +1,25 @@
+.env
+**/.env
+
+# Secrets and local app data (each app's own .gitignore also covers these)
+**/.env.*
+!**/.env.example
+saas/data/
+
+# Installed packages and build output
+**/node_modules/
+**/.next/
+**/*.tsbuildinfo
+
+# Video work files (the finished launch videos in launch-video/out/ are kept)
+launch-video/out/draft-*.mp4
+launch-video/out/qa/
+launch-video/out/sfx-search/
+
+# The reference screen recording (someone else's reel, and ~100 MB)
+.claude/skills/ScreenRecording*
+
+# ───────── FinanceOps (financeops_starter/) ─────────
 # Python
 .venv/
 __pycache__/
@@ -12,8 +34,9 @@ __pycache__/
 .DS_Store
 .claude/settings.local.json
 
-# Frontend (Milestone 4)
-node_modules/
-frontend/dist/
+# Frontend build and test output
+financeops_starter/frontend/dist/
+financeops_starter/frontend/dist-embed/
 test-results/
 playwright-report/
+*.log

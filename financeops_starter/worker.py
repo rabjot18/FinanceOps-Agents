@@ -33,6 +33,7 @@ from core import Conflict, FinanceCore
 
 log = logging.getLogger("financeops.worker")
 INVESTIGATE_RETRY_MINUTES = 5
+STRIPE_EVERY_SECONDS = 15  # how often to create links and look for Stripe payments
 
 
 def run_once(core, adapter, investigator_factory=None, briefing_factory=None, simulator=None):
@@ -194,6 +195,16 @@ def main():
         import customer_sim
         simulator = lambda core: customer_sim.react(core, client)  # noqa: E731
 
+    stripe = None
+    if os.environ.get("STRIPE_API_KEY", "").strip():
+        import stripe_connector
+        try:  # test keys only; a live or malformed key leaves Stripe off
+            stripe = stripe_connector.StripeClient(os.environ["STRIPE_API_KEY"])
+            log.info("Stripe connector on (test mode)")
+        except ValueError as exc:
+            log.error("Stripe connector off: %s", exc)
+    last_stripe = None
+
     last_round = time.monotonic()
     while True:
         core = FinanceCore(path, simulated_time=simulated)
@@ -201,7 +212,17 @@ def main():
             now = time.monotonic()
             core.tick_playback(now - last_round)  # demo: a playing clock moves on
             last_round = now
+            if stripe is not None and (last_stripe is None or now - last_stripe >= STRIPE_EVERY_SECONDS):
+                last_stripe = now
+                try:  # before the round, so a payment is applied and verified in it
+                    log.info("stripe: %s", stripe_connector.sync(core, stripe))
+                except Exception:
+                    log.exception("stripe sync failed; retrying later")
             log.info("round: %s", run_once(core, adapter, factory, briefing_factory, simulator))
+            if simulated:
+                import customer_sim
+                if customer_sim.auto_stop(core):
+                    log.info("demo month finished: clock paused")
         except Exception:
             if not args.loop:
                 raise
